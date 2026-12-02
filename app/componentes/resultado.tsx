@@ -276,13 +276,6 @@ function Tecnicos({
               ))}
           </ul>
         )}
-        {informe.notas.length > 0 && (
-          <ul className="lista-texto">
-            {informe.notas.map((nota) => (
-              <li key={nota}>{nota}</li>
-            ))}
-          </ul>
-        )}
       </div>
     </details>
   );
@@ -388,11 +381,7 @@ export function Resultado({
           </ol>
           <details>
             <summary>Si ya hiciste clic o pusiste datos</summary>
-            <p>
-              Cambiá la contraseña desde el sitio oficial y activá la
-              verificación en dos pasos. Si diste datos bancarios o de tarjeta,
-              llamá ya a tu banco.
-            </p>
+            <p>{pasos[3]}</p>
           </details>
         </div>
       </section>
@@ -456,6 +445,16 @@ export function Resultado({
           <ul>
             {informe.faltan.map((falta) => (
               <li key={falta}>{textosFaltan[falta]}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {informe.notas.length > 0 && (
+        <section className="faltantes" aria-labelledby="notas-informe">
+          <h2 id="notas-informe">Notas del análisis</h2>
+          <ul>
+            {informe.notas.map((nota) => (
+              <li key={nota}>{nota}</li>
             ))}
           </ul>
         </section>

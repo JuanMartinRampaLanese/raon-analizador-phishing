@@ -1,0 +1,10 @@
+{
+  "veredicto": "sospechoso",
+  "marca": null,
+  "senales": [
+    { "codigo": "contenido.cobro_con_gancho", "peso": "media" },
+    { "codigo": "contenido.pide_pago", "peso": "baja" },
+    { "codigo": "contenido.gancho", "peso": "baja" }
+  ],
+  "faltan": ["remitente", "autenticacion", "antiguedad"]
+}

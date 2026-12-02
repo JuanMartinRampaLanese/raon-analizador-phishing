@@ -186,6 +186,11 @@ export const textosSenales = {
     "El mensaje contiene una solicitud o instrucción de pago.",
     "Confirmá los datos antes de pagar.",
   ],
+  "contenido.cobro_con_gancho": [
+    "El mensaje pide un pago con una excusa típica",
+    "Te pide pagar desde un enlace con una excusa típica de estafa: un paquete retenido, una multa, un premio.",
+    "No pagues desde el enlace. Entrá al sitio de la empresa escribiéndolo a mano o llamá a un número que ya tengas.",
+  ],
   "contenido.caracteres_invisibles": [
     "Hay caracteres invisibles dentro de palabras",
     "Estos caracteres pueden dificultar que los filtros reconozcan palabras.",
@@ -247,8 +252,8 @@ export const veredictos = {
 export const pasos = [
   "No hagas clic ni abras adjuntos.",
   "Si dice ser de una empresa u organismo, entrá a su sitio escribiendo la dirección a mano o llamá al número que ya tenés.",
-  "En Gmail usá «Denunciar phishing». En Outlook elegí «Informar sobre phishing». Si dice ser de una organización uruguaya, también podés reportarlo a CERTuy.",
-  "Si ya hiciste clic o pusiste datos, cambiá la contraseña desde el sitio oficial y activá la verificación en dos pasos. Si diste datos bancarios o de tarjeta, llamá ya a tu banco.",
+  "En Gmail usá «Denunciar phishing» en el menú ⋮. En Outlook elegí «Informar» y después «Informar sobre phishing». Si dice ser de una organización uruguaya, también podés reportarlo a CERTuy por el formulario en gub.uy o por mail a cert@cert.uy.",
+  "Cambiá la contraseña desde el sitio oficial y activá la verificación en dos pasos. Si diste datos de tarjeta o del banco, llamá ya a tu banco y escribinos.",
 ];
 
 export const textosFaltan = {

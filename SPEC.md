@@ -607,14 +607,14 @@ En español, con este orden:
 - [x] Instrucciones de deploy en Vercel en el README
 
 #### Correcciones de la revisión (2026-12-02)
-- [ ] Marca en modo texto sin URLs ni dominios (sección 8.2). Hoy «Te paso la ubicación: https://maps.google.com/… y el catálogo en https://www.mitienda.com.uy/catalogo» sale «Dice ser de Google» y «Sospechoso». Caso 30
-- [ ] Señal `contenido.cobro_con_gancho` media (sección 9.6). Hoy «Tu paquete está retenido. Pagá el envío en https://…» sale «Sin señales claras». Caso 31; cambia el esperado del caso 5
-- [ ] Las `notas` del informe visibles en el resultado (sección 12). Hoy «El nombre que aparece en un SMS se puede falsificar» queda dentro de «Datos técnicos», cerrado
-- [ ] Los 15 s del worker cuentan solo su trabajo, no la consulta (sección 12.2). Hoy una lectura de 6 s más una consulta de 10 s termina en «El análisis tardó demasiado» y se pierde el informe
-- [ ] CSP con nonce en todas las páginas HTML, también la 404 (sección 13). Hoy el `matcher` cubre solo `/` y `/ejemplo`
-- [ ] Títulos con `letter-spacing` de -0.03em como mínimo (sección 12.1). Hoy, con -0.085em, «mail o un» se lee «mailoun» a 390 px
-- [ ] «Qué hacer ahora» con los textos de la sección 11: el paso 3 dice cómo reportar a CERTuy (formulario en gub.uy o cert@cert.uy) y el paso 4 termina en «y escribinos»
-- [ ] Tests: casos 30 y 31 con sus esperados escritos a mano, esperado del caso 5 actualizado (el test de casos pasa de 29 a 31), lectura de 6 s más consulta de 10 s → informe sin error, worker colgado 15 s → error de tiempo, y la 404 con CSP
+- [x] Marca en modo texto sin URLs ni dominios (sección 8.2). Hoy «Te paso la ubicación: https://maps.google.com/… y el catálogo en https://www.mitienda.com.uy/catalogo» sale «Dice ser de Google» y «Sospechoso». Caso 30
+- [x] Señal `contenido.cobro_con_gancho` media (sección 9.6). Hoy «Tu paquete está retenido. Pagá el envío en https://…» sale «Sin señales claras». Caso 31; cambia el esperado del caso 5
+- [x] Las `notas` del informe visibles en el resultado (sección 12). Hoy «El nombre que aparece en un SMS se puede falsificar» queda dentro de «Datos técnicos», cerrado
+- [x] Los 15 s del worker cuentan solo su trabajo, no la consulta (sección 12.2). Hoy una lectura de 6 s más una consulta de 10 s termina en «El análisis tardó demasiado» y se pierde el informe
+- [x] CSP con nonce en todas las páginas HTML, también la 404 (sección 13). Hoy el `matcher` cubre solo `/` y `/ejemplo`
+- [x] Títulos con `letter-spacing` de -0.03em como mínimo (sección 12.1). Hoy, con -0.085em, «mail o un» se lee «mailoun» a 390 px
+- [x] «Qué hacer ahora» con los textos de la sección 11: el paso 3 dice cómo reportar a CERTuy (formulario en gub.uy o cert@cert.uy) y el paso 4 termina en «y escribinos»
+- [x] Tests: casos 30 y 31 con sus esperados escritos a mano, esperado del caso 5 actualizado (el test de casos pasa de 29 a 31), lectura de 6 s más consulta de 10 s → informe sin error, worker colgado 15 s → error de tiempo, y la 404 con CSP
 
 ### Fase 3 — Formatos extra y pulido de portfolio
 - [ ] Archivos `.msg` de Outlook con `@kenjiuno/msgreader`: usar sus `headers` y su cuerpo para armar el mismo `MensajeLeido`; caso de prueba con un `.msg` inventado
@@ -663,3 +663,16 @@ En español, con este orden:
 - Decisiones: el ejemplo se prepara en el servidor a partir del archivo inventado. En el flujo interactivo el contenido y el resultado quedan en memoria del navegador. El identificador para la cuota por IP se calcula con una clave efímera sobre el encabezado confiable de Vercel. En local los pedidos comparten una cuota. El contacto por WhatsApp se habilita con un número real en `NEXT_PUBLIC_WHATSAPP`. La navegación principal carga un documento nuevo para descartar el estado y obtener otro nonce.
 - Verificación: se recorrieron las dos pestañas, los cuatro errores, los tres veredictos, los adjuntos y el ejemplo en Chrome a 1440 × 900 y 390 × 844. Se revisaron los PDF A4 del ejemplo y de un informe con adjunto. El verificador estético genérico pide un título y composiciones de portada distintos de los definidos en la sección 12. Se mantuvo el alcance de la SPEC. El build y las pruebas con Chrome se hicieron fuera del sandbox de Windows por sus restricciones sobre `.next` y localhost.
 - Probar a mano: corré `npm run dev`. Pegá el contenido de `test-data/mensajes/sms-brou-bloqueo.txt`, probá «Analizar otro mensaje» y subí `test-data/mensajes/doble-extension.eml` para revisar el hash. En `/ejemplo`, imprimí con los desplegables cerrados y comprobá que aparezcan abiertos en el PDF. En el despliegue, configurá el número de RAON y verificá que WhatsApp abra el mensaje genérico. Antes de publicar, confirmá los menús de Gmail y Outlook, los dominios oficiales pendientes y la redacción con una persona.
+
+### Fase 2 — Correcciones de la revisión del 2026-12-02
+
+- Hecho: el modo texto omite las direcciones al buscar la marca reclamada. Se agregó la señal media de cobro con gancho y se escribieron a mano los esperados de los casos 5, 30 y 31 según la tabla. Las notas quedan visibles en el informe, los títulos respetan el límite de espaciado y la guía explica cómo reportar a CERTuy.
+- Decisiones: se conserva el corte de 160 caracteres sobre el texto original antes de buscar palabras de marca. El Worker comparte sus 15 s entre lectura e informe. La consulta tiene su propio límite de 10 s. El proxy aplica el nonce por pedido a todas las páginas HTML, incluida la 404, y excluye la API y los recursos enumerados en la sección 13.
+- Verificación: pasaron lint, tipos, los 130 tests, el build y el chequeo de formato. Se revisaron el inicio y el informe del caso 31 en Chrome a 1440 × 900 y 390 × 844, sin desborde horizontal. La 404 de producción devolvió una CSP cuyo nonce coincide con el de sus scripts y cambia entre pedidos.
+- Probar a mano: corré `npm run dev` y pegá por separado los mensajes de `test-data/mensajes/whatsapp-ubicacion.txt` y `test-data/mensajes/sms-paquete-sin-marca.txt`. El primero debe dar «Sin señales claras» sin reclamar la marca Google. El segundo debe dar «Sospechoso» y mostrar la nota del SMS con «Datos técnicos» cerrado. En ese informe, revisá el paso de CERTuy y abrí «Si ya hiciste clic o pusiste datos» para leer el cierre «y escribinos».
+
+### Fase 2 — Revisión de las correcciones (2026-12-02)
+
+- Hecho en la revisión: `app/not-found.tsx` propia, en español y con el diseño del sitio. La 404 que trae Next.js usa estilos en línea que la CSP con nonce bloquea, y salía en inglés y sin formato.
+- Verificado: 130 tests, lint, tipos, formato y build. La 404 a 390 y 1440 px no tiene errores de CSP en la consola. Los casos 5, 30 y 31 dan lo esperado y la nota del SMS se ve sin abrir «Datos técnicos».
+- Probar a mano: abrí `http://localhost:3000/cualquier-cosa` y confirmá que diga «No encontramos esta página» con el botón «Analizar un mensaje».

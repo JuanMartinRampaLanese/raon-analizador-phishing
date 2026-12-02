@@ -463,6 +463,19 @@ export function evaluarContenido(m: MensajeLeido, ctx: Contexto): Senal[] {
     senales.push(
       senal("contenido.pide_pago", "baja", [...f.pago, ...f.transferencia]),
     );
+  if (
+    f.gancho.length &&
+    f.pago.length &&
+    m.enlaces.length &&
+    !ctx.remitenteVerificado
+  )
+    senales.push(
+      senal("contenido.cobro_con_gancho", "media", [
+        f.gancho[0],
+        f.pago[0],
+        m.enlaces[0].href,
+      ]),
+    );
   if (f.invisibles.length)
     senales.push(
       senal("contenido.caracteres_invisibles", "media", f.invisibles),

@@ -17,8 +17,8 @@ type Esperado = {
 };
 
 describe("casos inventados de la SPEC", () => {
-  it("incluye los 29 casos y un esperado por mensaje", () => {
-    expect(mensajes).toHaveLength(29);
+  it("incluye los 31 casos y un esperado por mensaje", () => {
+    expect(mensajes).toHaveLength(31);
     expect(
       mensajes.map((n) => n.replace(/\.(eml|txt)$/u, ".json")).sort(),
     ).toEqual(esperados);

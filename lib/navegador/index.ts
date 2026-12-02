@@ -31,6 +31,7 @@ const esquemaDominio = z.object({
 const esquemaRespuesta = z.object({
   resultados: z.record(z.string(), esquemaDominio),
 });
+const PLAZO_WORKER = 15_000;
 
 function crearWorker() {
   return new Worker(new URL("./analizador.worker.ts", import.meta.url), {
@@ -43,9 +44,13 @@ function conversar<T extends RespuestaWorker["tipo"]>(
   pedido: PedidoWorker,
   esperado: T,
   signal: AbortSignal,
+  plazo: number,
 ): Promise<Extract<RespuestaWorker, { tipo: T }>> {
+  if (signal.aborted) return Promise.reject(signal.reason);
+  if (plazo <= 0) return Promise.reject(new ErrorAnalisis("tiempo"));
   return new Promise((resolve, reject) => {
     const limpiar = () => {
+      clearTimeout(timer);
       worker.removeEventListener("message", recibir);
       worker.removeEventListener("error", fallar);
       worker.removeEventListener("messageerror", fallar);
@@ -66,10 +71,10 @@ function conversar<T extends RespuestaWorker["tipo"]>(
         resolve(data as Extract<RespuestaWorker, { tipo: T }>);
       else fallar();
     };
-    if (signal.aborted) {
-      abortar();
-      return;
-    }
+    const timer = setTimeout(() => {
+      limpiar();
+      reject(new ErrorAnalisis("tiempo"));
+    }, plazo);
     worker.addEventListener("message", recibir);
     worker.addEventListener("error", fallar);
     worker.addEventListener("messageerror", fallar);
@@ -138,22 +143,19 @@ export async function analizarEnNavegador(
 ): Promise<ResultadoNavegador> {
   const inicio = performance.now();
   const ahora = new Date().toISOString();
+  const signal = opciones.signal ?? new AbortController().signal;
+  signal.throwIfAborted();
   const worker = (opciones.crearWorker ?? crearWorker)();
-  const limite = new AbortController();
-  const signal = opciones.signal
-    ? AbortSignal.any([limite.signal, opciones.signal])
-    : limite.signal;
-  const timer = setTimeout(
-    () => limite.abort(new ErrorAnalisis("tiempo")),
-    15_000,
-  );
+  const inicioLectura = performance.now();
   try {
     const leido = await conversar(
       worker,
       { tipo: "leer", entrada },
       "leido",
       signal,
+      PLAZO_WORKER,
     );
+    const restante = PLAZO_WORKER - (performance.now() - inicioLectura);
     const dominios = await consultar(
       leido.dominios,
       signal,
@@ -169,10 +171,10 @@ export async function analizarEnNavegador(
       },
       "informe",
       signal,
+      restante,
     );
     return { mensaje: leido.mensaje, informe: resultado.informe };
   } finally {
-    clearTimeout(timer);
     worker.terminate();
   }
 }

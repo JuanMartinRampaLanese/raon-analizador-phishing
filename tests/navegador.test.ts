@@ -9,11 +9,16 @@ import type { MensajeLeido } from "../lib/modelo";
 
 class WorkerFalso extends EventTarget {
   private mensaje?: MensajeLeido;
-  constructor(private readonly dominiosFicticios?: string[]) {
+  constructor(
+    private readonly dominiosFicticios?: string[],
+    private readonly demora: Partial<Record<PedidoWorker["tipo"], number>> = {},
+  ) {
     super();
   }
   terminate = vi.fn();
   postMessage = vi.fn(async (pedido: PedidoWorker) => {
+    const espera = this.demora[pedido.tipo];
+    if (espera) await new Promise((resolve) => setTimeout(resolve, espera));
     if (pedido.tipo === "leer") {
       const { archivo, ...entrada } = pedido.entrada;
       const mensaje = await leerEntrada({
@@ -135,6 +140,50 @@ describe("flujo del navegador", () => {
       await vi.advanceTimersByTimeAsync(10_000);
       expect((await analizar).informe.dominios).toEqual({});
       expect(pedir.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("entrega el informe después de 6 s de lectura y 10 s de consulta", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    try {
+      const worker = new WorkerFalso(["example.net"], {
+        leer: 6_000,
+        informar: 100,
+      });
+      const pedir = vi.fn<typeof fetch>(() => new Promise(() => {}));
+      const analisis = analizarEnNavegador(
+        { texto: "Un aviso" },
+        { crearWorker: worker.comoWorker, fetch: pedir },
+      );
+      const verificar = expect(analisis).resolves.toMatchObject({
+        informe: { dominios: {}, veredicto: "sin_senales" },
+      });
+      await vi.advanceTimersByTimeAsync(16_100);
+      await verificar;
+      expect(pedir).toHaveBeenCalledOnce();
+      expect(worker.terminate).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("la lectura y el armado del informe comparten los 15 s del Worker", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    try {
+      const worker = new WorkerFalso([], { leer: 6_000, informar: 9_001 });
+      const analisis = analizarEnNavegador(
+        { texto: "Un aviso" },
+        { crearWorker: worker.comoWorker },
+      );
+      const verificar = expect(analisis).rejects.toMatchObject({
+        codigo: "tiempo",
+      });
+      await vi.advanceTimersByTimeAsync(15_000);
+      await verificar;
+      expect(worker.terminate).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(1);
     } finally {
       vi.useRealTimers();
     }

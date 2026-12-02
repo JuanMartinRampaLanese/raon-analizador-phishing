@@ -1,6 +1,7 @@
 import punycode from "punycode/punycode.js";
 import { getDomainWithoutSuffix } from "tldts";
 import { dominioRegistrable, hostAscii } from "../dominios";
+import { enlacesDeTexto } from "../leer/enlaces";
 import type { MensajeLeido } from "../modelo";
 import { sinTildes } from "../textos/palabras";
 import { marcas, type Marca } from "./datos";
@@ -38,12 +39,11 @@ export function marcaOficial(
   );
 }
 
+const patronDirecciones =
+  /[\p{L}\p{N}.!#$%&'*+/=?^_{}~-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/gu;
+
 export function direccionesEn(texto: string): string[] {
-  return [
-    ...texto.matchAll(
-      /[\p{L}\p{N}.!#$%&'*+/=?^_{}~-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/gu,
-    ),
-  ].map((m) => m[0]);
+  return Array.from(texto.matchAll(patronDirecciones), (m) => m[0]);
 }
 
 export function dominioDeDireccion(direccion: string): string | null {
@@ -77,6 +77,25 @@ function marcaEnTexto(texto: string): Marca | undefined {
   return primera;
 }
 
+function sinDirecciones(texto: string, limite = texto.length): string {
+  // Completamos la última palabra para reconocer una dirección cortada por el límite.
+  const resto = /^[^\s<>"'«»]*/u.exec(texto.slice(limite))?.[0] ?? "";
+  const tramo = texto
+    .slice(0, limite + resto.length)
+    .replace(
+      /(?:[a-z][a-z\d+.-]*:)?\/\/[^\s<>"'«»]+|(?:mailto|tel|sms|cid):[^\s<>"'«»]+/giu,
+      (url) => " ".repeat(url.length),
+    )
+    .replace(patronDirecciones, (direccion) => " ".repeat(direccion.length));
+  let inicio = 0;
+  const partes: string[] = [];
+  for (const { indice, fragmento } of enlacesDeTexto(tramo)) {
+    partes.push(tramo.slice(inicio, indice), " ".repeat(fragmento.length));
+    inicio = indice + fragmento.length;
+  }
+  return (partes.join("") + tramo.slice(inicio)).slice(0, limite);
+}
+
 export function detectarMarca(m: MensajeLeido): {
   marca: Marca;
   origen: "oficial" | "direccion_visible" | "nombre" | "asunto" | "texto";
@@ -97,7 +116,11 @@ export function detectarMarca(m: MensajeLeido): {
   if (asunto) return { marca: asunto, origen: "asunto" };
   const texto =
     m.tipo === "texto"
-      ? marcaEnTexto((m.remitenteManual ?? "") + " " + m.texto.slice(0, 160))
+      ? marcaEnTexto(
+          sinDirecciones(m.remitenteManual ?? "") +
+            " " +
+            sinDirecciones(m.texto, 160),
+        )
       : undefined;
   return texto ? { marca: texto, origen: "texto" } : null;
 }
