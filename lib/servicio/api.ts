@@ -84,6 +84,15 @@ export function crearPostDominios(
 ) {
   return async function post(pedido: Request): Promise<Response> {
     const headers = { "Cache-Control": "no-store" };
+    if (
+      ["cross-site", "same-site"].includes(
+        pedido.headers.get("sec-fetch-site") ?? "",
+      )
+    )
+      return Response.json(
+        { error: "origen_invalido" },
+        { status: 403, headers },
+      );
     const espera = servicio.admitir(identificar(pedido));
     if (espera !== null)
       return Response.json(

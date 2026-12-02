@@ -19,10 +19,11 @@ function desactivarUrl(esquema: string | undefined, autoridad: string): string {
 
 export function neutralizar(texto: string): string {
   return texto
-    .replace(
-      /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200d\u202a-\u202e\u2060\u2066-\u2069\ufeff]/gu,
-      (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"),
-    )
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (c) => {
+      const punto = c.codePointAt(0) ?? 0;
+      const hex = punto.toString(16);
+      return punto > 0xffff ? `\\u{${hex}}` : "\\u" + hex.padStart(4, "0");
+    })
     .replace(
       patron,
       (

@@ -96,16 +96,25 @@ function neutralizarPlano(texto: string): string {
 
 function TextoDelMensaje({ texto }: { texto: string }) {
   if (!texto.trim()) return <p>El mensaje no tiene texto para mostrar.</p>;
+  const limite = 64 * 1024;
+  const vista = texto.slice(0, limite).replace(/[\uD800-\uDBFF]$/u, "");
   const fragmentos: ReactNode[] = [];
   let inicio = 0;
-  for (const { fragmento, indice } of enlacesDeTexto(texto)) {
+  for (const { fragmento, indice } of enlacesDeTexto(vista)) {
     if (fragmentos.length >= 200) break;
-    fragmentos.push(neutralizarPlano(texto.slice(inicio, indice)));
+    fragmentos.push(neutralizarPlano(vista.slice(inicio, indice)));
     fragmentos.push(<mark key={indice}>{neutralizar(fragmento)}</mark>);
     inicio = indice + fragmento.length;
   }
-  fragmentos.push(neutralizarPlano(texto.slice(inicio)));
-  return <div className="cuerpo-mensaje">{fragmentos}</div>;
+  fragmentos.push(neutralizarPlano(vista.slice(inicio)));
+  return (
+    <>
+      <div className="cuerpo-mensaje">{fragmentos}</div>
+      {texto.length > limite && (
+        <p>El mensaje es largo. Acá ves solo el comienzo.</p>
+      )}
+    </>
+  );
 }
 
 function ListaDatos({ datos }: { datos: [string, ReactNode][] }) {

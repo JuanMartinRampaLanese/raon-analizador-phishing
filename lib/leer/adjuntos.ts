@@ -33,7 +33,7 @@ export function firmaDe(bytes: Uint8Array): Firma {
   );
 }
 
-function directorioCifrado(bytes: Uint8Array): boolean {
+function validarDirectorio(bytes: Uint8Array) {
   const vista = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const limite = Math.max(0, bytes.length - 65557);
   let fin = bytes.length - 22;
@@ -47,32 +47,101 @@ function directorioCifrado(bytes: Uint8Array): boolean {
     fin--;
   if (fin < limite) throw new Error("No se encontró el directorio ZIP.");
   let cantidad = vista.getUint16(fin + 10, true);
+  let tamano = vista.getUint32(fin + 12, true);
   let cursor = vista.getUint32(fin + 16, true);
-  if (cantidad === 0xffff || cursor === 0xffffffff) {
-    const localizador = fin - 20;
-    if (vista.getUint32(localizador, true) !== 0x07064b50)
+  const localizador = fin - 20;
+  const zip64 =
+    localizador >= 0 && vista.getUint32(localizador, true) === 0x07064b50;
+  if (
+    vista.getUint32(fin + 4, true) !== 0 ||
+    vista.getUint16(fin + 8, true) !== cantidad
+  )
+    throw new Error("Directorio ZIP dividido o inconsistente.");
+
+  let finDirectorio = fin;
+  if (
+    zip64 ||
+    cantidad === 0xffff ||
+    tamano === 0xffffffff ||
+    cursor === 0xffffffff
+  ) {
+    if (
+      !zip64 ||
+      vista.getUint32(localizador + 4, true) !== 0 ||
+      vista.getUint32(localizador + 16, true) !== 1
+    )
       throw new Error("Directorio ZIP64 incompleto.");
     const inicio64 = Number(vista.getBigUint64(localizador + 8, true));
-    if (vista.getUint32(inicio64, true) !== 0x06064b50)
+    if (
+      inicio64 + 56 > localizador ||
+      vista.getUint32(inicio64, true) !== 0x06064b50 ||
+      vista.getBigUint64(inicio64 + 4, true) !==
+        BigInt(localizador - inicio64 - 12) ||
+      vista.getBigUint64(inicio64 + 16, true) !== 0n ||
+      vista.getBigUint64(inicio64 + 24, true) !==
+        vista.getBigUint64(inicio64 + 32, true)
+    )
       throw new Error("Directorio ZIP64 inválido.");
     cantidad = Number(vista.getBigUint64(inicio64 + 32, true));
+    tamano = Number(vista.getBigUint64(inicio64 + 40, true));
     cursor = Number(vista.getBigUint64(inicio64 + 48, true));
+    finDirectorio = inicio64;
   }
-  if (cantidad > Math.floor((fin - cursor) / 46))
+  if (
+    cursor + tamano !== finDirectorio ||
+    cantidad > Math.floor(tamano / 46) ||
+    (cantidad === 0 && cursor !== 0)
+  )
     throw new Error("Directorio ZIP inválido.");
+  const inicioDirectorio = cursor;
   let cifrado = false;
   for (let i = 0; i < cantidad; i++) {
-    if (cursor + 46 > fin || vista.getUint32(cursor, true) !== 0x02014b50)
+    if (
+      cursor + 46 > finDirectorio ||
+      vista.getUint32(cursor, true) !== 0x02014b50
+    )
       throw new Error("Entrada ZIP inválida.");
     cifrado ||= (vista.getUint16(cursor + 8, true) & 1) !== 0;
-    cursor +=
-      46 +
-      vista.getUint16(cursor + 28, true) +
-      vista.getUint16(cursor + 30, true) +
-      vista.getUint16(cursor + 32, true);
+    const largoNombre = vista.getUint16(cursor + 28, true);
+    const inicioNombre = cursor + 46;
+    const inicioExtra = inicioNombre + largoNombre;
+    const finExtra = inicioExtra + vista.getUint16(cursor + 30, true);
+    const siguiente = finExtra + vista.getUint16(cursor + 32, true);
+    if (siguiente > finDirectorio) throw new Error("Entrada ZIP truncada.");
+
+    let local = vista.getUint32(cursor + 42, true);
+    if (local === 0xffffffff && zip64) {
+      for (let extra = inicioExtra; extra + 4 <= finExtra;) {
+        const finCampo = extra + 4 + vista.getUint16(extra + 2, true);
+        if (finCampo > finExtra) break;
+        if (vista.getUint16(extra, true) === 1) {
+          const campo =
+            extra +
+            4 +
+            8 *
+              (Number(vista.getUint32(cursor + 24, true) === 0xffffffff) +
+                Number(vista.getUint32(cursor + 20, true) === 0xffffffff));
+          if (campo + 8 <= finCampo)
+            local = Number(vista.getBigUint64(campo, true));
+          break;
+        }
+        extra = finCampo;
+      }
+    }
+    if (
+      local + 30 + largoNombre > inicioDirectorio ||
+      vista.getUint32(local, true) !== 0x04034b50 ||
+      vista.getUint16(local + 26, true) !== largoNombre ||
+      !bytes
+        .subarray(inicioNombre, inicioExtra)
+        .every((valor, j) => valor === bytes[local + 30 + j])
+    )
+      throw new Error("El nombre ZIP no coincide con el encabezado local.");
+    cursor = siguiente;
   }
-  if (cursor > fin) throw new Error("Directorio ZIP truncado.");
-  return cifrado;
+  if (cursor !== finDirectorio) throw new Error("Directorio ZIP incompleto.");
+  // fflate debe empezar por el mismo registro validado, aunque el comentario contenga su firma.
+  return { cifrado, finArchivo: fin + 22 };
 }
 
 function leerZip(bytes: Uint8Array): NonNullable<Adjunto["zip"]> {
@@ -81,8 +150,9 @@ function leerZip(bytes: Uint8Array): NonNullable<Adjunto["zip"]> {
   let truncado = false;
   let cifrado = false;
   try {
-    cifrado = directorioCifrado(bytes);
-    unzipSync(bytes, {
+    const directorio = validarDirectorio(bytes);
+    cifrado = directorio.cifrado;
+    unzipSync(bytes.subarray(0, directorio.finArchivo), {
       filter(info) {
         if (archivos.length < 500) archivos.push(info.name);
         else truncado = true;
