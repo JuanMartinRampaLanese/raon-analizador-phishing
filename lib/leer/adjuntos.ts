@@ -1,4 +1,4 @@
-import { unzipSync } from "fflate";
+import { strFromU8, unzipSync } from "fflate";
 import type { Attachment } from "postal-mime";
 import { extensionPeligrosa, paginas } from "../listas";
 import type { Adjunto, Firma } from "../modelo";
@@ -94,6 +94,7 @@ function validarDirectorio(bytes: Uint8Array) {
   )
     throw new Error("Directorio ZIP inválido.");
   const inicioDirectorio = cursor;
+  const datosLocales = new Map<number, number>();
   let cifrado = false;
   for (let i = 0; i < cantidad; i++) {
     if (
@@ -110,18 +111,21 @@ function validarDirectorio(bytes: Uint8Array) {
     if (siguiente > finDirectorio) throw new Error("Entrada ZIP truncada.");
 
     let local = vista.getUint32(cursor + 42, true);
-    if (local === 0xffffffff && zip64) {
+    let comprimido = vista.getUint32(cursor + 20, true);
+    if (local === 0xffffffff || comprimido === 0xffffffff) {
       for (let extra = inicioExtra; extra + 4 <= finExtra;) {
         const finCampo = extra + 4 + vista.getUint16(extra + 2, true);
         if (finCampo > finExtra) break;
         if (vista.getUint16(extra, true) === 1) {
-          const campo =
+          const tieneComprimido = comprimido === 0xffffffff;
+          let campo =
             extra +
             4 +
-            8 *
-              (Number(vista.getUint32(cursor + 24, true) === 0xffffffff) +
-                Number(vista.getUint32(cursor + 20, true) === 0xffffffff));
-          if (campo + 8 <= finCampo)
+            8 * Number(vista.getUint32(cursor + 24, true) === 0xffffffff);
+          if (tieneComprimido && campo + 8 <= finCampo)
+            comprimido = Number(vista.getBigUint64(campo, true));
+          if (tieneComprimido) campo += 8;
+          if (local === 0xffffffff && campo + 8 <= finCampo)
             local = Number(vista.getBigUint64(campo, true));
           break;
         }
@@ -137,44 +141,91 @@ function validarDirectorio(bytes: Uint8Array) {
         .every((valor, j) => valor === bytes[local + 30 + j])
     )
       throw new Error("El nombre ZIP no coincide con el encabezado local.");
+    const finDatos =
+      local + 30 + largoNombre + vista.getUint16(local + 28, true) + comprimido;
+    if (finDatos > inicioDirectorio) throw new Error("Datos ZIP truncados.");
+    datosLocales.set(local, finDatos);
     cursor = siguiente;
   }
   if (cursor !== finDirectorio) throw new Error("Directorio ZIP incompleto.");
   // fflate debe empezar por el mismo registro validado, aunque el comentario contenga su firma.
-  return { cifrado, finArchivo: fin + 22 };
+  return { cifrado, finArchivo: fin + 22, inicioDirectorio, datosLocales };
+}
+
+function recorrerLocales(
+  bytes: Uint8Array,
+  registrar: (nombre: string) => void,
+  directorio?: ReturnType<typeof validarDirectorio>,
+): boolean {
+  const vista = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const fin = directorio?.inicioDirectorio ?? bytes.length;
+  let cantidad = 0;
+  let truncado = false;
+  for (let inicio = bytes.indexOf(0x50); inicio >= 0 && inicio + 30 <= fin;) {
+    let siguiente = inicio + 1;
+    if (vista.getUint32(inicio, true) === 0x04034b50) {
+      if (++cantidad > 5000) return true;
+      const largo = vista.getUint16(inicio + 26, true);
+      const inicioNombre = inicio + 30;
+      const finNombre = inicioNombre + largo;
+      if (largo && finNombre + vista.getUint16(inicio + 28, true) <= fin) {
+        if (largo <= 1024) {
+          const nombre = bytes.subarray(inicioNombre, finNombre);
+          try {
+            registrar(
+              strFromU8(nombre, !(vista.getUint16(inicio + 6, true) & 0x0800)),
+            );
+          } catch {
+            registrar(strFromU8(nombre, true));
+          }
+        } else if (!directorio?.datosLocales.has(inicio)) {
+          truncado = true;
+        }
+      }
+      // Solo saltamos contenido cuando el directorio ya corroboró su intervalo.
+      siguiente = directorio?.datosLocales.get(inicio) ?? siguiente;
+    }
+    inicio = bytes.indexOf(0x50, siguiente);
+  }
+  return truncado;
 }
 
 function leerZip(bytes: Uint8Array): NonNullable<Adjunto["zip"]> {
   const archivos: string[] = [];
-  const peligrosos: string[] = [];
+  const peligrosos = new Set<string>();
+  const registrar = (nombre: string) => {
+    if (
+      peligrosos.size < 20 &&
+      extensionPeligrosa(extensionesDe(nombre).at(-1) ?? "")
+    )
+      peligrosos.add(nombre);
+  };
   let truncado = false;
   let cifrado = false;
+  let error: string | null = null;
+  let directorio: ReturnType<typeof validarDirectorio> | undefined;
   try {
-    const directorio = validarDirectorio(bytes);
+    directorio = validarDirectorio(bytes);
     cifrado = directorio.cifrado;
     unzipSync(bytes.subarray(0, directorio.finArchivo), {
       filter(info) {
         if (archivos.length < 500) archivos.push(info.name);
         else truncado = true;
-        if (
-          extensionPeligrosa(extensionesDe(info.name).at(-1) ?? "") &&
-          peligrosos.length < 20
-        ) {
-          peligrosos.push(info.name);
-        }
+        registrar(info.name);
         return false;
       },
     });
-    return { cifrado, archivos, peligrosos, truncado, error: null };
   } catch {
-    return {
-      cifrado,
-      archivos,
-      peligrosos,
-      truncado,
-      error: "No pudimos leer el directorio del ZIP.",
-    };
+    error = "No pudimos leer el directorio del ZIP.";
   }
+  const localesTruncados = recorrerLocales(bytes, registrar, directorio);
+  return {
+    cifrado,
+    archivos,
+    peligrosos: [...peligrosos],
+    truncado: truncado || localesTruncados,
+    error,
+  };
 }
 
 export async function leerAdjunto(archivo: Attachment): Promise<Adjunto> {

@@ -143,7 +143,7 @@ export const reglas = {
   "adjunto.comprimido_con_peligro": {
     peso: "alta",
     regla:
-      "`zip.peligrosos` no está vacío (se revisan todos los nombres del ZIP, no solo los 500 que se muestran). Evidencia: esos nombres.",
+      "`zip.peligrosos` no está vacío. Se revisan los nombres del directorio central y los encabezados locales, incluidos los que quedan fuera de los 500 nombres que se muestran. Evidencia: esos nombres.",
   },
   "adjunto.comprimido_cifrado": {
     peso: "alta / media",
@@ -154,10 +154,15 @@ export const reglas = {
     peso: "media",
     regla: "`.svg` sin nada activo.",
   },
+  "adjunto.comprimido_irregular": {
+    peso: "media",
+    regla:
+      "ZIP (por extensión o por firma, salvo los documentos de Office) con `zip.error` y sin `adjunto.comprimido_con_peligro`.",
+  },
   "adjunto.comprimido": {
     peso: "baja",
     regla:
-      "Comprimido (extensión de `comprimidos`, o firma `zip`, `rar`, `7z` o `gzip` salvo los documentos de Office) que no disparó ninguna de las anteriores. Incluye RAR, 7z y ZIP rotos: «No pudimos ver qué tiene adentro».",
+      "Comprimido (extensión de `comprimidos`, o firma `zip`, `rar`, `7z` o `gzip` salvo los documentos de Office) que no disparó ninguna de las anteriores. Incluye RAR y 7z, que no se abren.",
   },
   "contenido.formulario": {
     peso: "alta",

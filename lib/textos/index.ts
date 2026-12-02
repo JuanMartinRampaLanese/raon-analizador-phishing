@@ -161,6 +161,11 @@ export const textosSenales = {
     "Tiene un código QR: se usan para que abras el enlace en el celular, donde es más difícil ver la dirección.",
     "Si necesitás entrar, escribí la dirección oficial a mano.",
   ],
+  "adjunto.comprimido_irregular": [
+    "El adjunto es un ZIP irregular",
+    "No lo pudimos abrir para revisarlo: está armado de una forma rara, y distintos programas pueden mostrar distinto contenido. Así se esconden programas.",
+    "No lo abras. Pedí que te lo manden de otra forma.",
+  ],
   "adjunto.comprimido": [
     "El adjunto es un archivo comprimido",
     "La revisión se limita a los metadatos de {nombre}.",

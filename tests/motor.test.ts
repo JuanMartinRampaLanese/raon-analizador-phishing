@@ -283,7 +283,7 @@ describe("adjuntos", () => {
       "adjunto.ejecutable",
       "adjunto.nombre_enganoso",
       "adjunto.svg",
-      "adjunto.comprimido",
+      "adjunto.comprimido_irregular",
     ]);
     expect(
       informe({ ...m, adjuntos }).senales.find(

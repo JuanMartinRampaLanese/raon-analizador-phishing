@@ -381,6 +381,10 @@ export function evaluarAdjuntos(m: MensajeLeido, ctx: Contexto): Senal[] {
       senales.push(
         senal("adjunto.comprimido_con_peligro", "alta", peligrosos, variables),
       );
+    else if (a.zip?.error && !oficina.has(extension))
+      senales.push(
+        senal("adjunto.comprimido_irregular", "media", evidencia, variables),
+      );
     if (a.zip?.cifrado)
       senales.push(
         senal(
