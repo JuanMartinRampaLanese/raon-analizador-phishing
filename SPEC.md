@@ -274,7 +274,7 @@ En este orden, la primera que aparezca:
 2. Si el nombre visible del remitente contiene una dirección de mail con dominio oficial de una marca → esa.
 3. Palabras de una marca en el **nombre visible** del remitente.
 4. Palabras de una marca en el **asunto**.
-5. Solo en modo `texto`: palabras de una marca en los primeros 160 caracteres (más `remitenteManual` si no era un mail).
+5. Solo en modo `texto`: palabras de una marca en los primeros 160 caracteres (más `remitenteManual` si no era un mail), **después de sacar de ese tramo las URLs y los dominios**. Un enlace a `maps.google.com` no quiere decir que el mensaje diga ser de Google; los dominios que imitan a una marca ya los detectan las reglas de enlaces.
 
 El cuerpo de un mail completo **no** se usa para esto: una tienda puede nombrar a «Mercado Pago» sin decir que es Mercado Pago.
 
@@ -372,6 +372,7 @@ Por enlace; después se agrupan por código. Un dominio que ya disparó `enlace.
 | `contenido.cambio_de_cuenta` | media | `flags.cambio_de_cuenta` sin la anterior. Qué hacer: «Confirmalo llamando a un número que ya tengas, no al que viene en el mail.» |
 | `contenido.pide_credenciales` | alta / media / baja | `flags.credenciales`. Con enlaces o formulario: **alta** si `flags.urgencia`, **media** si no. Sin enlaces ni formulario: **baja**. No se emite si `remitenteOficialVerificado` y todos los enlaces son de dominios oficiales de esa marca. |
 | `contenido.pide_pago` | baja | `flags.pago` o `flags.transferencia`, sin `cambio_de_cuenta` ni `pedido_de_dinero_urgente`. |
+| `contenido.cobro_con_gancho` | media | `flags.gancho` y `flags.pago` y `hayEnlaces`, y no `remitenteVerificado`. Se emite además de `contenido.pide_pago` y `contenido.gancho`. «Te pide pagar desde un enlace con una excusa típica de estafa: un paquete retenido, una multa, un premio.» Qué hacer: «No pagues desde el enlace. Entrá al sitio de la empresa escribiéndolo a mano o llamá a un número que ya tengas.» Es el SMS del paquete retenido cuando no nombra a la empresa. |
 | `contenido.caracteres_invisibles` | media | 3 o más caracteres invisibles **entre dos letras** (no cuentan los que están entre espacios, como el relleno de los newsletters). «Tiene letras invisibles metidas en las palabras para engañar a los filtros.» |
 | `contenido.lectura_parcial` | media | `avisos` incluye `lectura_parcial`: el mail pasó algún límite de lectura (encabezados de más de 256 KB, demasiadas partes o capas) y no se pudo leer entero. «El mail está armado de una forma rara y no lo pudimos leer entero. Así se esquivan los filtros.» Un mail normal nunca llega a esos límites. |
 | `contenido.urgencia` | baja | `flags.urgencia`. |
@@ -422,7 +423,7 @@ Organizacionales del remitente, de cada `Reply-To` y de los enlaces, en ese orde
   2. Si hay `marcaReclamada`: el recuadro con el sitio oficial.
   3. **Tira de categorías** (elemento distintivo, sección 12.1).
   4. **Por qué:** las señales en orden, cada una con título, explicación, evidencia (monoespaciada, neutralizada) y qué hacer.
-  5. «No pudimos revisar»: una línea por cada `FaltaDato` (por ejemplo: «El remitente: pegaste solo el texto, sin los encabezados»).
+  5. «No pudimos revisar»: una línea por cada `FaltaDato` (por ejemplo: «El remitente: pegaste solo el texto, sin los encabezados»). Las `notas` del informe («El nombre que aparece en un SMS se puede falsificar», el aviso de DMARC) van **visibles** en el resultado, junto a esta sección y aunque no falte nada, no solo en «Datos técnicos».
   6. Desplegable **«El mensaje»**: De, Responder a, Asunto, Fecha y el texto plano con los enlaces neutralizados y resaltados. Tabla de adjuntos: nombre (neutralizado), tipo, tamaño, SHA-256 con «Copiar» y el enlace «Buscar el hash en VirusTotal» (`https://www.virustotal.com/gui/file/<sha256>`, `rel="noopener noreferrer"`; solo se manda el hash y solo si la persona hace clic; aclararlo al lado).
   7. Desplegable **«Datos técnicos»**: autenticación (SPF, DKIM, DMARC, servidor), Return-Path, dominios consultados con su antigüedad, avisos de lectura parcial.
   8. Recuadro: «¿Dudas o ya hiciste clic? Escribinos» → WhatsApp (`https://wa.me/${NEXT_PUBLIC_WHATSAPP}?text=…`) con «Hola, analicé un mensaje sospechoso en la web de RAON y necesito ayuda.» **Nunca** con contenido del mensaje.
@@ -438,6 +439,7 @@ Organizacionales del remitente, de cada `Reply-To` y de los enlaces, en ese orde
 - Si existe `public/logo-raon.png`, usarlo; si no, la palabra RAON. Fuentes del sistema; números tabulares en fechas, tamaños y días.
 - **Tira de categorías:** una barra con 5 segmentos con nombre visible (Remitente, Autenticación, Enlaces, Adjuntos, Contenido). Color del segmento: rojo si tiene alguna señal alta, ámbar si tiene media, gris azulado si solo baja, verde si ninguna, gris rayado si no se pudo revisar o no aplica (adjuntos en modo texto). Cada segmento con su texto («2 señales», «Nada raro», «Sin datos»). Mismo lenguaje visual que la tira del semáforo del chequeo; en el celular puede ir en dos filas.
 - Nada de grillas de tarjetas iguales, gradientes decorativos ni etiquetas en MAYÚSCULAS. Botones con verbos concretos.
+- Títulos con `letter-spacing` de -0.03em como mínimo: a 390 px las palabras se tienen que leer separadas.
 - Responsive (390 px y 1440 px) y accesible: estado nunca solo con color, foco visible, contraste AA, área de texto con `<label>`.
 
 ### 12.2 Cómo corre en el navegador (`lib/navegador/`)
@@ -445,7 +447,7 @@ Organizacionales del remitente, de cada `Reply-To` y de los enlaces, en ese orde
 2. Manda los bytes a un **Web Worker** (`new Worker(new URL('./analizador.worker.ts', import.meta.url), { type: 'module' })`), que corre `leerEntrada` y devuelve el `MensajeLeido` y `dominiosAConsultar`.
 3. La página llama a `POST /api/dominios` con **solo** esa lista, sacando los dominios cuya terminación no es ICANN según `tldts` (como los `.example`), que quedan `sin_datos`. Si la lista queda vacía, no llama. Tiempo máximo 10 s; si falla, todos los dominios quedan `sin_datos`. `/ejemplo` no llama nunca.
 4. El worker (o la página) corre `armarInforme` y se muestra.
-5. Si el worker no responde en 15 s → `worker.terminate()` y error «El análisis tardó demasiado. Probá con otro formato o escribinos.»
+5. El tiempo máximo del worker es 15 s y cuenta **solo su trabajo** (leer e informar), no la consulta a `/api/dominios`, que tiene su propio límite de 10 s. Si el worker no responde a tiempo → `worker.terminate()` y error «El análisis tardó demasiado. Probá con otro formato o escribinos.»
 - Nada se guarda en `localStorage`, `sessionStorage`, IndexedDB, cookies ni en la URL. El área de texto con `autoComplete="off"` y `spellCheck={false}`.
 
 ## 13. Seguridad de la herramienta
@@ -461,7 +463,7 @@ Organizacionales del remitente, de cada `Reply-To` y de los enlaces, en ese orde
   - **Guardia SSRF** en toda conexión (bootstrap y RDAP): la del chequeo (copiala de `referencia/consultas/`): resolver, validar que todas las IPs sean `unicast` públicas, conectar a la IP validada, validar cada redirección, solo puerto 443.
   - Límite: 30 pedidos por IP cada 10 minutos y 120 por minuto en total, en memoria. Caché por dominio 1 hora, máximo 2000 entradas. Tiempo máximo total del pedido: 8 s.
   - Sin CORS. `Cache-Control: no-store`. Logs solo con duración y códigos de error: **nunca** dominios ni IPs.
-- **Encabezados propios:** CSP con nonce por pedido, como en el chequeo (`proxy.ts`): `default-src 'self'`; `script-src 'self' 'nonce-…' 'strict-dynamic'` (en Fase 3 se suma `'wasm-unsafe-eval'` para el lector de QR); `connect-src 'self'`; `img-src 'self' data:` (así ninguna imagen remota se puede cargar); `worker-src 'self' blob:`; `object-src 'none'`; `base-uri 'none'`; `form-action 'self'`; `frame-ancestors 'none'`. Además `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, HSTS y `poweredByHeader: false`.
+- **Encabezados propios:** CSP con nonce por pedido en **todas las páginas HTML, también la 404**, como en el chequeo (`proxy.ts`; el `matcher` excluye solo `api`, `_next/static`, `_next/image`, el ícono y la imagen Open Graph): `default-src 'self'`; `script-src 'self' 'nonce-…' 'strict-dynamic'` (en Fase 3 se suma `'wasm-unsafe-eval'` para el lector de QR); `connect-src 'self'`; `img-src 'self' data:` (así ninguna imagen remota se puede cargar); `worker-src 'self' blob:`; `object-src 'none'`; `base-uri 'none'`; `form-action 'self'`; `frame-ancestors 'none'`. Además `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, HSTS y `poweredByHeader: false`.
 - `SECURITY.md`. CI con gitleaks y CodeQL; Dependabot semanal.
 
 ## 14. Modo ejemplo
@@ -498,7 +500,7 @@ En `test-data/`, todo inventado. Fecha de referencia: **miércoles 02/12/2026 12
 | 2 | `factura-proveedor.eml` | `facturacion@proveedor-ficticio.example`, `dmarc=pass`. «Te adjuntamos la factura de noviembre. Podés pagarla por transferencia como siempre.» Adjunto `factura-0001-123.pdf` con firma `%PDF` | `sin_senales`, sin marca. Señales: `contenido.pide_pago` baja. Faltan: `antiguedad` |
 | 3 | `fraude-gerente.eml` | «Martín Pérez» `<martin.perez.gerencia@gmail.com>`, `dmarc=pass`. Asunto «Urgente». «Necesito que hagas una transferencia hoy mismo a la cuenta que te paso. Es confidencial, estoy en una reunión y no puedo atender llamadas.» Sin enlaces | `peligroso`. Señales: `contenido.pedido_de_dinero_urgente` alta, `contenido.urgencia` baja, `contenido.secreto` baja. Faltan: ninguno |
 | 4 | `sms-brou.txt` | «BROU: Tu cuenta fue bloqueada por seguridad. Ingresá a https://brou-uy.example/login y verificá tu identidad en las próximas 24 hs.» | `peligroso`, marca `brou`. Señales: `enlace.parecido_a_marca` alta, `contenido.pide_credenciales` alta, `contenido.urgencia` baja. Faltan: `remitente`, `autenticacion`, `antiguedad` |
-| 5 | `sms-correo-paquete.txt` | «Correo Uruguayo: tu paquete está retenido por dirección incompleta. Pagá el arancel de $ 49 en https://bit.ly/ejemplo-envio para reprogramar la entrega.» | `peligroso`, marca `correo`. Señales: `enlace.marca_no_oficial` alta, `enlace.acortado` media, `contenido.pide_pago` baja, `contenido.gancho` baja. Faltan: `remitente`, `autenticacion` |
+| 5 | `sms-correo-paquete.txt` | «Correo Uruguayo: tu paquete está retenido por dirección incompleta. Pagá el arancel de $ 49 en https://bit.ly/ejemplo-envio para reprogramar la entrega.» | `peligroso`, marca `correo`. Señales: `enlace.marca_no_oficial` alta, `enlace.acortado` media, `contenido.cobro_con_gancho` media, `contenido.pide_pago` baja, `contenido.gancho` baja. Faltan: `remitente`, `autenticacion` |
 | 6 | `buzon-de-voz-svg.eml` | «Microsoft 365» `<notificaciones@avisos-voz.example>`, `spf=softfail; dkim=none; dmarc=none`. «Tenés un mensaje de voz nuevo. Abrí el archivo adjunto para escucharlo.» Adjunto `mensaje-de-voz.svg` con `<script>` que redirige a `https://avisos-voz.example` | `peligroso`, marca `microsoft`. Señales: `adjunto.pagina_web` alta, `remitente.marca_no_oficial` media, `autenticacion.no_verificado` media. Faltan: `antiguedad` |
 | 7 | `factura-html.eml` | `cobranzas@empresa-ficticia.example`, `dmarc=pass`. «Adjuntamos la factura pendiente de pago.» Adjunto `factura-pendiente.html` con un formulario | `peligroso`. Señales: `adjunto.pagina_web` alta, `contenido.pide_pago` baja. Faltan: `antiguedad` |
 | 8 | `doble-extension.eml` | `dmarc=pass`. «Te envío el comprobante.» Adjunto `comprobante.pdf.exe` con firma `MZ` | `peligroso`. Señales: `adjunto.ejecutable` alta, `adjunto.nombre_enganoso` alta. Faltan: `antiguedad` |
@@ -523,6 +525,8 @@ En `test-data/`, todo inventado. Fecha de referencia: **miércoles 02/12/2026 12
 | 27 | `newsletter-cuotas.eml` | «Tienda Ficticia» `<novedades@tienda-ficticia.example>`, `dmarc=pass`. Asunto «Solo por 24 horas: 12 cuotas sin recargo». «Aprovechá: pagá en 12 cuotas con Mercado Pago.» Enlace a `https://tienda-ficticia.example/ofertas` | `sin_senales`, sin marca. Señales: `contenido.pide_pago` baja, `contenido.urgencia` baja. Faltan: `antiguedad` |
 | 28 | `sms-brou-bloqueo.txt` | «BROU: Tu cuenta fue bloqueada. Ingresá a https://seguridad-cuentas.example» | `peligroso`, marca `brou`. Señales: `enlace.marca_no_oficial` alta, `contenido.urgencia` baja. Faltan: `remitente`, `autenticacion`, `antiguedad` |
 | 29 | `sharepoint-compartido.eml` | «Juan Pérez (vía SharePoint)» `<no-reply@sharepointonline.com>`, `dmarc=pass`. «Juan compartió un archivo con vos.» Enlace «Abrir» a `https://estudio-ficticio.sharepoint.com/:x:/s/conta/abc` | `sospechoso`, marca `microsoft`. Señales: `enlace.plataforma_gratuita` media. Faltan: ninguno |
+| 30 | `whatsapp-ubicacion.txt` | «Te paso la ubicación del local: https://maps.google.com/?q=Montevideo y el catálogo en https://www.mitienda.example/catalogo» | `sin_senales`, sin marca, sin señales. Faltan: `remitente`, `autenticacion`, `antiguedad` |
+| 31 | `sms-paquete-sin-marca.txt` | «Tu paquete está retenido. Pagá el envío en https://envios-retenidos.example/pago» | `sospechoso`, sin marca. Señales: `contenido.cobro_con_gancho` media, `contenido.pide_pago` baja, `contenido.gancho` baja. Faltan: `remitente`, `autenticacion`, `antiguedad` |
 
 Tests extra (sin internet):
 - **Parecidos:** `br0u.com.uy`, `brou.com`, `brou-seguro.example`, `ebrou-login.example`, `brouseguro.example`, `brou.com.uy.verificacion.example`, `rnicrosoft.example`, `santnader.example` → parecido. `itau.com.uy`, `comunicaciones.itau.com.uy`, `mail.brou.com.uy`, `dgi.gub.uy`, `broucher.example`, `capitaulo.example`, `computer.example` → no.
@@ -589,18 +593,28 @@ En español, con este orden:
 - [x] El test de casos pasa de 25 a 29 mensajes, con los esperados nuevos escritos a mano
 
 ### Fase 2 — Web
-- [ ] `lib/servicio`: `obtenerDatosDominios` con caché, límite de pedidos y tiempo máximo
-- [ ] `POST /api/dominios` (sección 13) con tests de códigos de respuesta y red falsa
-- [ ] `lib/navegador`: Web Worker con tiempo máximo y llamada a `/api/dominios` (sección 12.2)
-- [ ] `/` con las dos pestañas, ayuda para conseguir el mail completo, `<noscript>` y resultado completo (sección 12)
-- [ ] Tira de categorías, señales con evidencia neutralizada, desplegables «El mensaje» y «Datos técnicos», hash con VirusTotal, WhatsApp
-- [ ] `/ejemplo` sin red
-- [ ] Pantallas de error
-- [ ] Vista de impresión A4
-- [ ] Encabezados de seguridad con CSP con nonce, imagen Open Graph fija, `metadataBase` desde variables, `app/icon.svg`
-- [ ] Test de privacidad (sección 19) y test que prohíbe `dangerouslySetInnerHTML`
-- [ ] Diseño de la sección 12.1, revisado a 390 px y a 1440 px
-- [ ] Instrucciones de deploy en Vercel en el README
+- [x] `lib/servicio`: `obtenerDatosDominios` con caché, límite de pedidos y tiempo máximo
+- [x] `POST /api/dominios` (sección 13) con tests de códigos de respuesta y red falsa
+- [x] `lib/navegador`: Web Worker con tiempo máximo y llamada a `/api/dominios` (sección 12.2)
+- [x] `/` con las dos pestañas, ayuda para conseguir el mail completo, `<noscript>` y resultado completo (sección 12)
+- [x] Tira de categorías, señales con evidencia neutralizada, desplegables «El mensaje» y «Datos técnicos», hash con VirusTotal, WhatsApp
+- [x] `/ejemplo` sin red
+- [x] Pantallas de error
+- [x] Vista de impresión A4
+- [x] Encabezados de seguridad con CSP con nonce, imagen Open Graph fija, `metadataBase` desde variables, `app/icon.svg`
+- [x] Test de privacidad (sección 19) y test que prohíbe `dangerouslySetInnerHTML`
+- [x] Diseño de la sección 12.1, revisado a 390 px y a 1440 px
+- [x] Instrucciones de deploy en Vercel en el README
+
+#### Correcciones de la revisión (2026-12-02)
+- [ ] Marca en modo texto sin URLs ni dominios (sección 8.2). Hoy «Te paso la ubicación: https://maps.google.com/… y el catálogo en https://www.mitienda.com.uy/catalogo» sale «Dice ser de Google» y «Sospechoso». Caso 30
+- [ ] Señal `contenido.cobro_con_gancho` media (sección 9.6). Hoy «Tu paquete está retenido. Pagá el envío en https://…» sale «Sin señales claras». Caso 31; cambia el esperado del caso 5
+- [ ] Las `notas` del informe visibles en el resultado (sección 12). Hoy «El nombre que aparece en un SMS se puede falsificar» queda dentro de «Datos técnicos», cerrado
+- [ ] Los 15 s del worker cuentan solo su trabajo, no la consulta (sección 12.2). Hoy una lectura de 6 s más una consulta de 10 s termina en «El análisis tardó demasiado» y se pierde el informe
+- [ ] CSP con nonce en todas las páginas HTML, también la 404 (sección 13). Hoy el `matcher` cubre solo `/` y `/ejemplo`
+- [ ] Títulos con `letter-spacing` de -0.03em como mínimo (sección 12.1). Hoy, con -0.085em, «mail o un» se lee «mailoun» a 390 px
+- [ ] «Qué hacer ahora» con los textos de la sección 11: el paso 3 dice cómo reportar a CERTuy (formulario en gub.uy o cert@cert.uy) y el paso 4 termina en «y escribinos»
+- [ ] Tests: casos 30 y 31 con sus esperados escritos a mano, esperado del caso 5 actualizado (el test de casos pasa de 29 a 31), lectura de 6 s más consulta de 10 s → informe sin error, worker colgado 15 s → error de tiempo, y la 404 con CSP
 
 ### Fase 3 — Formatos extra y pulido de portfolio
 - [ ] Archivos `.msg` de Outlook con `@kenjiuno/msgreader`: usar sus `headers` y su cuerpo para armar el mismo `MensajeLeido`; caso de prueba con un `.msg` inventado
@@ -641,3 +655,11 @@ En español, con este orden:
 - Hecho: se transcribieron a mano los esperados de los casos 26 a 29. El ZIP grande, los mails con límites de lectura y el mail sin `From` se arman en memoria dentro de los tests. El manifiesto y el lockfile ahora declaran rangos a partir de las versiones ya resueltas, con PostalMime fijo.
 - Decisiones: se omiten las menciones de Mercado Pago sin desplazar las posiciones de la evidencia. Se conservan los límites MIME y la recuperación parcial existentes. El ZIP mantiene hasta 500 nombres para mostrar y hasta 20 nombres peligrosos detectados en todo el directorio, sin descomprimir.
 - Probar a mano: corré `npm run analizar -- test-data/mensajes/factura-oficial-vence-hoy.eml --sin-red` y repetilo con `newsletter-cuotas.eml` y `sharepoint-compartido.eml`. Los primeros dos deben dar «Sin señales claras» y SharePoint «Sospechoso». Corré `npm run analizar -- --texto "BROU: Tu cuenta fue bloqueada. Ingresá a https://seguridad-cuentas.example" --sin-red` y confirmá «Peligroso», el sitio oficial `brou.com.uy` y el destino del mensaje neutralizado.
+
+### Fase 2 — 2026-12-02
+
+- Hecho: se implementaron las dos entradas de la web, el Worker de lectura e informe, los cuatro estados de error, la tira de categorías, el detalle del mensaje, los datos técnicos y la impresión A4. `/ejemplo` usa el mail BROU inventado y la fecha fija.
+- Hecho: se implementó `POST /api/dominios` con validación Zod, caché y límites en memoria. Reutiliza las consultas DNS y RDAP de la Fase 1 con su guardia SSRF. Se agregaron pruebas con red simulada para los límites, la API, el Worker y el único pedido del navegador, además de una prueba que prohíbe renderizar HTML sin escapar. El proxy sigue el patrón de nonce por pedido del chequeo de dominio.
+- Decisiones: el ejemplo se prepara en el servidor a partir del archivo inventado. En el flujo interactivo el contenido y el resultado quedan en memoria del navegador. El identificador para la cuota por IP se calcula con una clave efímera sobre el encabezado confiable de Vercel. En local los pedidos comparten una cuota. El contacto por WhatsApp se habilita con un número real en `NEXT_PUBLIC_WHATSAPP`. La navegación principal carga un documento nuevo para descartar el estado y obtener otro nonce.
+- Verificación: se recorrieron las dos pestañas, los cuatro errores, los tres veredictos, los adjuntos y el ejemplo en Chrome a 1440 × 900 y 390 × 844. Se revisaron los PDF A4 del ejemplo y de un informe con adjunto. El verificador estético genérico pide un título y composiciones de portada distintos de los definidos en la sección 12. Se mantuvo el alcance de la SPEC. El build y las pruebas con Chrome se hicieron fuera del sandbox de Windows por sus restricciones sobre `.next` y localhost.
+- Probar a mano: corré `npm run dev`. Pegá el contenido de `test-data/mensajes/sms-brou-bloqueo.txt`, probá «Analizar otro mensaje» y subí `test-data/mensajes/doble-extension.eml` para revisar el hash. En `/ejemplo`, imprimí con los desplegables cerrados y comprobá que aparezcan abiertos en el PDF. En el despliegue, configurá el número de RAON y verificá que WhatsApp abra el mensaje genérico. Antes de publicar, confirmá los menús de Gmail y Outlook, los dominios oficiales pendientes y la redacción con una persona.

@@ -10,8 +10,10 @@ import type { Autenticacion, MensajeLeido, Remitente } from "../modelo";
 import { leerAdjunto } from "./adjuntos";
 import { coleccionEnlaces, enlacesDeTexto, leerHtml } from "./enlaces";
 
-const MAX_ARCHIVO = 25 * 1024 * 1024;
-const MAX_TEXTO = 2 * 1024 * 1024;
+import { ErrorEntrada, MAX_ARCHIVO, MAX_TEXTO } from "./entrada";
+
+export { ErrorEntrada } from "./entrada";
+
 const limites = {
   attachmentEncoding: "arraybuffer",
   maxNestingDepth: 24,
@@ -19,22 +21,6 @@ const limites = {
   maxHeadersSize: 256 * 1024,
   maxRfc822NestingDepth: 0,
 } as const;
-
-export class ErrorEntrada extends Error {
-  constructor(
-    public readonly codigo: "muy_grande" | "vacio" | "archivo_invalido",
-  ) {
-    super(
-      {
-        muy_grande:
-          "El mensaje es muy grande para analizarlo acá. Escribinos por WhatsApp.",
-        vacio: "Pegá un mensaje o subí un mail para analizarlo.",
-        archivo_invalido:
-          "No pudimos leer el archivo como un mail. ¿Es un .eml?",
-      }[codigo],
-    );
-  }
-}
 
 function inicioMail(texto: string): number {
   const lineas = texto.matchAll(/[^\r\n]*(?:\r\n|\n|\r|$)/gu);

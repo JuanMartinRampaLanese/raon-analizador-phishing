@@ -67,12 +67,12 @@ export function interpretarEnlace(
 
 export function* enlacesDeTexto(
   texto: string,
-): Generator<{ enlace: Enlace; fragmento: string }> {
+): Generator<{ enlace: Enlace; fragmento: string; indice: number }> {
   for (const m of texto.matchAll(patronTexto)) {
     const fragmento = m[0].replace(/[.,)»;!?]+$/u, "");
     const enlace = interpretarEnlace(fragmento, "texto");
     if (enlace && (enlace.organizacional || /^https?:\/\//iu.test(fragmento)))
-      yield { enlace, fragmento };
+      yield { enlace, fragmento, indice: m.index };
   }
 }
 
