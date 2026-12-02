@@ -37,6 +37,7 @@ La herramienta **nunca** abre los enlaces del mensaje, nunca muestra el HTML del
 - `ipaddr.js` (clasificar IPs en los enlaces y en la guardia SSRF)
 - Servidor (solo `/api/dominios`): `node:dns/promises` y `fetch` de Node para RDAP, con la guardia SSRF. `runtime = 'nodejs'`.
 - Fase 3: `@kenjiuno/msgreader` (archivos `.msg` de Outlook) y `zxing-wasm` (códigos QR en imágenes, con el `.wasm` servido desde nuestro propio dominio).
+- Versiones en `package.json` con `^` según `package-lock.json`, nunca `latest`. `postal-mime` va con versión exacta porque el lector usa una parte interna (sección 6.2).
 - Sin base de datos, sin cookies, sin analítica.
 - Vercel.
 
@@ -112,7 +113,7 @@ interface Adjunto {
   tamano: number;                  // bytes
   sha256: string;
   firma: Firma;                    // por los primeros bytes
-  zip?: { cifrado: boolean; archivos: string[]; truncado: boolean; error: string | null };
+  zip?: { cifrado: boolean; archivos: string[]; peligrosos: string[]; truncado: boolean; error: string | null };
   activo?: { script: boolean; formulario: boolean; redireccion: boolean }; // solo HTML y SVG, leídos como texto
 }
 
@@ -193,7 +194,7 @@ Nunca se abren, nunca se ejecutan, nunca se muestran. De cada adjunto se obtiene
 - `nombre` (sin cambiarlo; para mostrarlo se neutraliza, sección 10) y `extensiones` (todas las que tenga: `comprobante.pdf.exe` → `['.pdf', '.exe']`).
 - `sha256` con `crypto.subtle.digest` (existe en el navegador y en Node 20+).
 - `firma` por los primeros bytes: `MZ` → `exe`; `\x7fELF` → `elf`; `PK\x03\x04` → `zip`; `Rar!` → `rar`; `7z\xBC\xAF\x27\x1C` → `7z`; `\x1f\x8b` → `gzip`; `\xD0\xCF\x11\xE0` → `ole`; `%PDF` → `pdf`; `\x89PNG` → `png`; `\xFF\xD8\xFF` → `jpeg`; `GIF8` → `gif`; `CD001` en el byte 32769 → `iso`; si no, `desconocida`.
-- **ZIP** (por extensión o por firma): listar los nombres con `fflate` sin descomprimir nada (máximo 500 nombres; más → `truncado: true`). `cifrado`: bit 0 del campo de banderas de cualquier entrada del directorio central (firma `PK\x01\x02`, banderas en el byte 8 de la entrada). Si el ZIP está roto → `error` con el mensaje y se sigue. No se abren ZIP dentro de ZIP.
+- **ZIP** (por extensión o por firma): listar los nombres con `fflate` sin descomprimir nada. `archivos` guarda los primeros 500 para mostrar (más → `truncado: true`), pero **todos** los nombres se revisan: los que tienen extensión de `ejecutables`, `macros` o `paginas` van a `peligrosos` (máximo 20), estén donde estén en el ZIP. `cifrado`: bit 0 del campo de banderas de cualquier entrada del directorio central (firma `PK\x01\x02`, banderas en el byte 8 de la entrada). Si el ZIP está roto → `error` con el mensaje y se sigue. No se abren ZIP dentro de ZIP.
 - **HTML y SVG** (`.html`, `.htm`, `.shtml`, `.xhtml`, `.mht`, `.mhtml`, `.svg`): se leen **como texto** (máximo 2 MB) solo para buscar: `<script`, atributos `on…=`, `<foreignObject`, `<form`, `<meta http-equiv="refresh"`, `window.location`, `location.href`, `atob(`. Nunca se renderizan.
 - Después de esto se descarta el contenido: el `MensajeLeido` no lo guarda.
 
@@ -210,7 +211,7 @@ Listas iniciales. **Son datos, no reglas**: cuando un mail real dé un falso pos
 
 - **Casillas gratuitas** (igual que en el chequeo): `gmail.com`, `googlemail.com`, `hotmail.com`, `hotmail.es`, `outlook.com`, `outlook.es`, `live.com`, `msn.com`, `yahoo.com`, `yahoo.es`, `yahoo.com.ar`, `icloud.com`, `me.com`, `proton.me`, `protonmail.com`, `adinet.com.uy`.
 - **Acortadores:** `bit.ly`, `tinyurl.com`, `t.co`, `cutt.ly`, `is.gd`, `ow.ly`, `rebrand.ly`, `s.id`, `rb.gy`, `shorturl.at`, `t.ly`, `tiny.cc`, `lnkd.in`, `buff.ly`, `qrco.de`, `goo.su`.
-- **Plataformas donde cualquiera publica** (patrón de host; algunos con ruta): `sites.google.com`, `docs.google.com/forms`, `forms.gle`, `forms.office.com`, `*.sharepoint.com`, `*.onmicrosoft.com`, `onedrive.live.com`, `1drv.ms`, `*.web.app`, `*.firebaseapp.com`, `*.pages.dev`, `*.workers.dev`, `*.r2.dev`, `*.netlify.app`, `*.vercel.app`, `*.github.io`, `*.glitch.me`, `*.weebly.com`, `*.wixsite.com`, `*.wordpress.com`, `*.blogspot.com`, `*.webflow.io`, `*.framer.website`, `*.notion.site`, `*.typeform.com`, `*.jotform.com`, `storage.googleapis.com`, `*.s3.amazonaws.com`, `*.blob.core.windows.net`, `*.azurewebsites.net`, `*.herokuapp.com`, `ipfs.io`, `*.ipfs.dweb.link`.
+- **Plataformas donde cualquiera publica** (patrón de host; algunos con ruta): `sites.google.com`, `docs.google.com/forms`, `forms.gle`, `forms.office.com`, `*.sharepoint.com`, `*.onmicrosoft.com`, `onedrive.live.com`, `1drv.ms`, `*.web.app`, `*.firebaseapp.com`, `*.pages.dev`, `*.workers.dev`, `*.r2.dev`, `*.netlify.app`, `*.vercel.app`, `*.github.io`, `*.glitch.me`, `*.weebly.com`, `*.wixsite.com`, `*.wordpress.com`, `*.blogspot.com`, `*.webflow.io`, `*.framer.website`, `*.notion.site`, `*.typeform.com`, `*.jotform.com`, `storage.googleapis.com`, `*.s3.amazonaws.com`, `*.blob.core.windows.net`, `*.azurewebsites.net`, `*.herokuapp.com`, `ipfs.io`, `*.ipfs.dweb.link`. Algunas son de una marca de la sección 8: de Microsoft, `forms.office.com`, `*.sharepoint.com`, `*.onmicrosoft.com`, `onedrive.live.com` y `1drv.ms`; de Google, `sites.google.com`, `docs.google.com/forms`, `forms.gle` y `storage.googleapis.com`.
 - **Redirectores de servicios de envío** (seguimiento de clics de newsletters; no se ve el destino; se comparan por dominio registrable): `list-manage.com`, `mailchimp.com`, `sendgrid.net`, `mandrillapp.com`, `rs6.net`, `hubspotlinks.com`, `exct.net`, `sparkpostmail.com`, `mjt.lu`, `awstrack.me`, `klclick.com`, `mlsend.com`, `createsend.com`. Lista inicial: completala con lo que aparezca en mails reales y anotalo.
 - **Extensiones:**
   - `ejecutables`: `.exe`, `.scr`, `.com`, `.pif`, `.bat`, `.cmd`, `.js`, `.jse`, `.vbs`, `.vbe`, `.wsf`, `.wsh`, `.ps1`, `.psm1`, `.hta`, `.msi`, `.msp`, `.msix`, `.msixbundle`, `.appx`, `.appxbundle`, `.appinstaller`, `.jar`, `.lnk`, `.url`, `.scf`, `.reg`, `.cpl`, `.dll`, `.iso`, `.img`, `.vhd`, `.vhdx`, `.one`, `.xll`, `.application`, `.chm`, `.library-ms`, `.apk`, `.dmg`, `.pkg`, `.sh`.
@@ -251,7 +252,7 @@ Cada marca: `id`, `nombre` para mostrar, `palabras` (cómo se la nombra en un me
 | sucive | SUCIVE | SUCIVE | sucive | sucive.gub.uy, `*.gub.uy` |
 | intendencia | Intendencia de Montevideo | Intendencia de Montevideo | intendencia | montevideo.gub.uy, `*.gub.uy` |
 | estado | Estado uruguayo | (solo por dominio) | — | `*.gub.uy` (sitio oficial: gub.uy) |
-| microsoft | Microsoft | Microsoft, Microsoft 365, Office 365, Outlook, OneDrive, SharePoint, Teams | microsoft, office365, outlook, onedrive | microsoft.com, office.com, office365.com, microsoftonline.com, microsoft365.com, live.com, outlook.com, cloud.microsoft |
+| microsoft | Microsoft | Microsoft, Microsoft 365, Office 365, Outlook, OneDrive, SharePoint, Teams | microsoft, office365, outlook, onedrive | microsoft.com, office.com, office365.com, microsoftonline.com, microsoft365.com, sharepointonline.com, live.com, outlook.com, cloud.microsoft |
 | google | Google | Google, Gmail, Google Drive, Google Workspace | google, gmail | google.com, gmail.com |
 | apple | Apple | Apple, iCloud, Apple ID | apple, icloud | apple.com, icloud.com |
 | meta | Meta | WhatsApp, Facebook, Instagram | whatsapp, facebook, instagram | whatsapp.com, facebook.com, facebookmail.com, instagram.com, meta.com |
@@ -286,7 +287,7 @@ Sobre el `organizacional` del host (o del remitente). Si es oficial de alguna ma
 2. **`caracteres_enganosos`:** la forma Unicode (con `punycode/`) de alguna etiqueta mezcla alfabetos (latino con cirílico o griego, con `\p{Script=…}`), o usa solo letras cirílicas/griegas que parecen latinas. Si además su esqueleto coincide con una marca (paso 3), se anota en `marca` para explicarlo («imita a Santander»), pero el tipo sigue siendo `caracteres_enganosos`: devuelve un solo resultado.
 3. Calcular el **esqueleto** de la etiqueta (`tldts.getDomainWithoutSuffix`) y de cada etiqueta de marca, en este orden: minúsculas; letras cirílicas y griegas parecidas → latinas (`а→a`, `е→e`, `о→o`, `р→p`, `с→c`, `у→y`, `х→x`, `і→i`, `ј→j`, `ѕ→s`, `ԁ→d`, `ο→o`, `α→a`, `ν→v`, `ρ→p`, `ι→i`, `κ→k`); primero los pares `rn→m` y `vv→w`; después `0→o`, `1→l`, `i→l`, `5→s`. Todas las comparaciones de abajo (incluida la lista de palabras de relleno) se hacen entre esqueletos.
    - **`misma_marca`:** el esqueleto es igual al de la etiqueta de marca (`br0u.com.uy`, `brou.com`, `1tau.example`).
-   - **`contiene_marca`:** la etiqueta, partida por `-`, `_` o `.`, tiene un pedazo cuyo esqueleto (también sin los dígitos del final: `brou2026` → `brou`) es igual a una etiqueta de marca (`brou-seguro`, `br0u-seguro`, `ute-pagos`, `microsoft-login`); o empieza o termina con una etiqueta de marca de 4 letras o más y lo que sobra es una de estas palabras: `seguro`, `segura`, `seguridad`, `login`, `online`, `web`, `app`, `cliente`, `clientes`, `soporte`, `verificacion`, `acceso`, `uy`, `beneficios`, `puntos`, `pagos`, `cuenta`, `banca` (`brouseguro`, `itauonline`).
+   - **`contiene_marca`:** la etiqueta, partida por `-`, `_` o `.`, tiene un pedazo cuyo esqueleto (también sin los dígitos del final: `brou2026` → `brou`) es igual a una etiqueta de marca (`brou-seguro`, `br0u-seguro`, `ute-pagos`, `microsoft-login`); o empieza o termina con una etiqueta de marca de 4 letras o más y lo que sobra es una de estas palabras: `seguro`, `segura`, `seguridad`, `login`, `online`, `web`, `app`, `cliente`, `clientes`, `soporte`, `casilla`, `verificacion`, `acceso`, `uy`, `beneficios`, `puntos`, `pagos`, `cuenta`, `banca` (`brouseguro`, `itauonline`).
    - **`tipeo`:** para etiquetas de marca de 5 letras o más, distancia de Damerau-Levenshtein 1 entre esqueletos (2 si tiene 9 letras o más): `santnader`, `scotiabnak`.
 
 ## 9. Señales y reglas (`lib/evaluar/`)
@@ -298,11 +299,12 @@ Una señal por código: si el mismo código se dispara varias veces (por ejemplo
 **Orden de las señales en el informe:** por peso (alta, media, baja) y, dentro de cada peso, en el orden en que aparecen en esta sección.
 
 ### 9.1 Palabras (`flags`, se calculan primero)
-Sobre `asunto + texto` normalizado: minúsculas, sin tildes (NFD y sacar marcas), sin caracteres invisibles (U+200B–U+200D, U+2060, U+FEFF, U+00AD), espacios colapsados. Cada patrón es una expresión regular con límites de palabra. Listas iniciales en `lib/textos/palabras.ts`:
+Sobre `asunto + texto` normalizado: minúsculas, sin tildes (NFD y sacar marcas), sin caracteres invisibles (U+200B–U+200D, U+2060, U+FEFF, U+00AD), espacios colapsados, y sin los nombres de marca que contienen estas palabras (`mercado pago`, `mercadopago`: nombrar a Mercado Pago no es pedir un pago). Cada patrón es una expresión regular con límites de palabra. Listas iniciales en `lib/textos/palabras.ts`:
 
 - `urgencia`: `urgente`, `hoy mismo`, `vence hoy`, `vencen hoy`, `expira hoy`, `expiran hoy`, `ultimo aviso`, `de inmediato`, `inmediatamente`, `24 (horas|hs)`, `48 (horas|hs)`, `en las proximas horas`, `(sera|seran|fue|fueron) (suspendid|bloquead|cancelad|deshabilitad)\w*`, `(sera|sera dada|fue dada) de baja`, `accion requerida`, `action required`, `urgent`, `immediately`, `suspended`.
 - `credenciales`: `(tu|su) (contrasena|clave|usuario|pin|token)`, `usuario y (contrasena|clave)`, `datos de acceso`, `clave (de acceso|personal|secreta)`, `llave digital`, `codigo de (verificacion|seguridad)`, `(verifica|verificar|verifique|valida|validar|valide|confirma|confirmar|confirme|actualiza|actualizar|actualice) (tu|su|tus|sus) (cuenta|identidad|datos)`, `(ingresa|ingrese|inicia|inicie|iniciar) sesion`, `ingresa (tu|con tu)`, `reactiva(r)? (tu|su) cuenta`, `numero de (tu )?tarjeta`, `cvv`, `verify your account`, `sign in`, `password`.
-- `pago`: `transferencia`, `transferir`, `deposit(o|ar)`, `pag(o|os|a|as|ar|arla|arlo|ue|ues)`, `abon(a|ar|e|ala|alo)`, `arancel`, `factura (vencida|pendiente|impaga)`, `pago pendiente`, `deuda`, `tarjetas? de regalo`, `gift cards?`, `wire transfer`.
+- `pago`: `pag(o|os|a|as|ar|arla|arlo|ue|ues)`, `abon(a|ar|e|ala|alo)`, `arancel`, `factura (vencida|pendiente|impaga)`, `pago pendiente`, `deuda`.
+- `transferencia` (mover plata a otra cuenta, lo que pide el fraude del jefe o del proveedor falso): `transferencia`, `transferir`, `transferi`, `deposit(o|ar|a)`, `tarjetas? de regalo`, `gift cards?`, `wire transfer`.
 - `cambio_de_cuenta`: `cambio de cuenta`, `cambiamos (de |la )?cuenta`, `(nueva|otra) cuenta( bancaria)?`, `cuenta nueva`, `nuevos datos bancarios`, `(actualizamos|cambiamos) (nuestros |los )?datos bancarios`.
 - `gancho`: `ganaste`, `ganador(a)?`, `premio`, `sorteo`, `reembolso`, `devolucion`, `reintegro`, `beneficio exclusivo`, `puntos (por vencer|vencen)`, `paquete (esta )?(retenido|pendiente)`, `envio (esta )?(retenido|pendiente)`, `direccion incompleta`, `no pudimos entregar`, `reprogramar (la )?entrega`, `aduana`, `multa`, `infraccion`, `embargo`.
 - `secreto`: `confidencial`, `no (lo )?comentes`, `discrecion`, `estoy en (una )?reunion`, `no puedo atender`, `no me llames`, `solo por (este )?mail`, `no le digas`.
@@ -341,7 +343,7 @@ Por enlace; después se agrupan por código. Un dominio que ya disparó `enlace.
 | `enlace.parecido_a_marca` | alta | `esParecido` da otro tipo. |
 | `enlace.usuario_en_direccion` | alta | La URL tiene usuario antes del host (`https://www.itau.com.uy@login.example/`). «Lo que está antes de la @ no importa: el enlace va a {host}.» |
 | `enlace.archivo_peligroso` | alta / media | La ruta termina en una extensión de `ejecutables`, `macros` o `paginas` → **alta**; de `comprimidos` → **media**. |
-| `enlace.marca_no_oficial` | alta / media | Hay `marcaReclamada`, **no** `remitenteOficialVerificado`, y el organizacional del enlace no es oficial de esa marca ni es un redirector de envío (los acortadores **sí** cuentan). **alta** si `flags.credenciales` o `flags.pago`; si no, **media**. «Dice ser de {marca}, pero el enlace no lleva a {sitioOficial}.» |
+| `enlace.marca_no_oficial` | alta / media | Hay `marcaReclamada`, **no** `remitenteOficialVerificado`, y el organizacional del enlace no es oficial de esa marca, ni es un redirector de envío, ni es una plataforma de esa misma marca (sección 7: esas ya disparan `enlace.plataforma_gratuita`). Los acortadores **sí** cuentan. **alta** si `flags.credenciales`, `flags.pago`, `flags.transferencia` o `flags.urgencia`; si no, **media**. «Dice ser de {marca}, pero el enlace no lleva a {sitioOficial}.» |
 | `enlace.ip` | media | El host es una dirección IP. |
 | `enlace.acortado` | media | El host es un acortador. «No se puede ver a dónde lleva.» |
 | `enlace.plataforma_gratuita` | media | El host (y la ruta, si el patrón la tiene) coincide con una plataforma de la sección 7. «Es una página que cualquiera puede crear gratis en {plataforma}.» |
@@ -357,7 +359,7 @@ Por enlace; después se agrupan por código. Un dominio que ya disparó `enlace.
 | `adjunto.disfrazado` | alta | La extensión está en `documentos` y la firma es `exe`, `elf`, `zip`, `rar`, `7z` u `ole`. (Un `.docx`, `.xlsx` o `.pptx` con firma `zip` es normal: no cuenta.) |
 | `adjunto.macros` | alta | La última extensión está en `macros`. «Puede traer macros: si te pide "Habilitar contenido", no lo hagas.» |
 | `adjunto.pagina_web` | alta | La extensión está en `paginas`; o es `.svg` y `activo` tiene `script`, `formulario` o `redireccion`. «Es una página web disfrazada de archivo: al abrirla te puede pedir la contraseña.» |
-| `adjunto.comprimido_con_peligro` | alta | Algún archivo de la lista del ZIP tiene extensión de `ejecutables`, `macros` o `paginas`. Evidencia: esos nombres. |
+| `adjunto.comprimido_con_peligro` | alta | `zip.peligrosos` no está vacío (se revisan todos los nombres del ZIP, no solo los 500 que se muestran). Evidencia: esos nombres. |
 | `adjunto.comprimido_cifrado` | alta / media | `zip.cifrado`. **alta** si el texto menciona `contrasena`, `clave` o `password`; si no, **media**. «Viene con contraseña para que el antivirus no pueda revisarlo.» |
 | `adjunto.svg` | media | `.svg` sin nada activo. |
 | `adjunto.comprimido` | baja | Comprimido (extensión de `comprimidos`, o firma `zip`, `rar`, `7z` o `gzip` salvo los documentos de Office) que no disparó ninguna de las anteriores. Incluye RAR, 7z y ZIP rotos: «No pudimos ver qué tiene adentro». |
@@ -366,11 +368,12 @@ Por enlace; después se agrupan por código. Un dominio que ya disparó `enlace.
 | Código | Peso | Regla |
 |---|---|---|
 | `contenido.formulario` | alta | El HTML del cuerpo tiene `<form>` o un campo de contraseña. «Los bancos y servicios nunca te piden datos en un formulario dentro del mail.» |
-| `contenido.pedido_de_dinero_urgente` | alta | (`flags.pago` o `flags.cambio_de_cuenta`) y (`flags.urgencia` o `flags.secreto`). «Pide plata con apuro o en secreto: así es el fraude del jefe o del proveedor falso.» |
+| `contenido.pedido_de_dinero_urgente` | alta | (`flags.transferencia` o `flags.cambio_de_cuenta`) y (`flags.urgencia` o `flags.secreto`), y no `remitenteOficialVerificado`. Un «pagá» o una factura que «vence hoy» no alcanzan: tiene que pedir mover plata. «Pide plata con apuro o en secreto: así es el fraude del jefe o del proveedor falso.» |
 | `contenido.cambio_de_cuenta` | media | `flags.cambio_de_cuenta` sin la anterior. Qué hacer: «Confirmalo llamando a un número que ya tengas, no al que viene en el mail.» |
 | `contenido.pide_credenciales` | alta / media / baja | `flags.credenciales`. Con enlaces o formulario: **alta** si `flags.urgencia`, **media** si no. Sin enlaces ni formulario: **baja**. No se emite si `remitenteOficialVerificado` y todos los enlaces son de dominios oficiales de esa marca. |
-| `contenido.pide_pago` | baja | `flags.pago` sin `cambio_de_cuenta` ni `pedido_de_dinero_urgente`. |
+| `contenido.pide_pago` | baja | `flags.pago` o `flags.transferencia`, sin `cambio_de_cuenta` ni `pedido_de_dinero_urgente`. |
 | `contenido.caracteres_invisibles` | media | 3 o más caracteres invisibles **entre dos letras** (no cuentan los que están entre espacios, como el relleno de los newsletters). «Tiene letras invisibles metidas en las palabras para engañar a los filtros.» |
+| `contenido.lectura_parcial` | media | `avisos` incluye `lectura_parcial`: el mail pasó algún límite de lectura (encabezados de más de 256 KB, demasiadas partes o capas) y no se pudo leer entero. «El mail está armado de una forma rara y no lo pudimos leer entero. Así se esquivan los filtros.» Un mail normal nunca llega a esos límites. |
 | `contenido.urgencia` | baja | `flags.urgencia`. |
 | `contenido.gancho` | baja | `flags.gancho`. |
 | `contenido.secreto` | baja | `flags.secreto`. |
@@ -382,8 +385,8 @@ Por enlace; después se agrupan por código. Un dominio que ya disparó `enlace.
   - `peligroso`: al menos 1 señal **alta**, o 3 **media** o más;
   - `sospechoso`: al menos 1 **media**, o 4 **baja** o más;
   - `sin_senales`: el resto.
-- `faltan`: `remitente` (modo texto sin remitente), `autenticacion` (sin `Authentication-Results`), `antiguedad` (había dominios para consultar y alguno quedó sin fecha porque la consulta falló o no se hizo, o porque la terminación no tiene RDAP, como `.uy`). Un RDAP que respondió sin fecha o con `404` (`{ ok: true, valor: null }`) no cuenta como falta.
-- **Neutralizar** (`lib/textos/neutralizar.ts`): toda URL y todo dominio que se muestra pasa por `neutralizar`: `https://` → `hxxps://`, `http://` → `hxxp://`, cada `.` del host → `[.]` (`hxxps://brou-beneficios[.]example/ingreso`). Se muestran como texto, **nunca** como enlace.
+- `faltan`: `remitente` (no hay remitente: modo texto sin remitente o mail sin `From`), `autenticacion` (sin `Authentication-Results`), `antiguedad` (había dominios para consultar y alguno quedó sin fecha porque la consulta falló o no se hizo, o porque la terminación no tiene RDAP, como `.uy`). Un RDAP que respondió sin fecha o con `404` (`{ ok: true, valor: null }`) no cuenta como falta.
+- **Neutralizar** (`lib/textos/neutralizar.ts`): toda URL y todo dominio que se muestra pasa por `neutralizar`: `https://` → `hxxps://`, `http://` → `hxxp://`, cada `.` del host → `[.]` (`hxxps://brou-beneficios[.]example/ingreso`). Se muestran como texto, **nunca** como enlace. Excepción: el `sitioOficial` de una marca sale de nuestra lista y se muestra tal cual (`brou.com.uy`), porque es lo que le pedimos a la persona que escriba a mano; tampoco es un enlace.
 
 ### 10.1 Dominios a consultar (`dominiosAConsultar(m): string[]`)
 Organizacionales del remitente, de cada `Reply-To` y de los enlaces, en ese orden, sin repetir, **máximo 10**. Se excluyen: casillas gratuitas, dominios oficiales de marcas, `*.gub.uy`, acortadores, plataformas y redirectores de envío. Es pura: incluye los `.example` para que los tests usen `test-data/red/`; el navegador filtra antes de llamar a la API (sección 12.2).
@@ -516,6 +519,10 @@ En `test-data/`, todo inventado. Fecha de referencia: **miércoles 02/12/2026 12
 | 23 | `dominio-reciente.eml` + `red/dominio-reciente.json` | «Cobros» `<facturas@cobros-ya.example>`, `dmarc=pass`. «Te dejamos el enlace para ver tu factura: https://cobros-ya.example/factura/8841». Red: existe, registrado `2026-11-30T10:00:00Z` | `peligroso`. Señales: `remitente.dominio_reciente` alta (`dias` 2). Faltan: ninguno |
 | 24 | `dgi-oficial.eml` | «DGI» `<notificaciones@dgi.gub.uy>`, `dmarc=pass`. Asunto «Recordatorio de vencimiento». «Te recordamos que el próximo vencimiento es el 15/12/2026. Podés consultar tu estado de cuenta en https://www.dgi.gub.uy» | `sin_senales`, marca `dgi`, `remitenteVerificado` true, sin señales. Faltan: ninguno |
 | 25 | `remitente-inexistente.eml` + `red/remitente-inexistente.json` | «Aviso» `<aviso@dominio-que-no-existe.example>`, sin autenticación. «Revisá el documento.» Red: no existe (NS `ENOTFOUND`, RDAP `404`) | `peligroso`. Señales: `remitente.dominio_inexistente` alta. Faltan: `autenticacion` |
+| 26 | `factura-oficial-vence-hoy.eml` | «Antel» `<facturas@antel.com.uy>`, `dmarc=pass`. Asunto «Tu factura vence hoy». HTML: «Tu factura vence hoy. Podés pagarla en antel.com.uy» con el enlace «antel.com.uy» a `https://www.antel.com.uy/pagar` | `sin_senales`, marca `antel`. Señales: `contenido.pide_pago` baja, `contenido.urgencia` baja. Faltan: ninguno |
+| 27 | `newsletter-cuotas.eml` | «Tienda Ficticia» `<novedades@tienda-ficticia.example>`, `dmarc=pass`. Asunto «Solo por 24 horas: 12 cuotas sin recargo». «Aprovechá: pagá en 12 cuotas con Mercado Pago.» Enlace a `https://tienda-ficticia.example/ofertas` | `sin_senales`, sin marca. Señales: `contenido.pide_pago` baja, `contenido.urgencia` baja. Faltan: `antiguedad` |
+| 28 | `sms-brou-bloqueo.txt` | «BROU: Tu cuenta fue bloqueada. Ingresá a https://seguridad-cuentas.example» | `peligroso`, marca `brou`. Señales: `enlace.marca_no_oficial` alta, `contenido.urgencia` baja. Faltan: `remitente`, `autenticacion`, `antiguedad` |
+| 29 | `sharepoint-compartido.eml` | «Juan Pérez (vía SharePoint)» `<no-reply@sharepointonline.com>`, `dmarc=pass`. «Juan compartió un archivo con vos.» Enlace «Abrir» a `https://estudio-ficticio.sharepoint.com/:x:/s/conta/abc` | `sospechoso`, marca `microsoft`. Señales: `enlace.plataforma_gratuita` media. Faltan: ninguno |
 
 Tests extra (sin internet):
 - **Parecidos:** `br0u.com.uy`, `brou.com`, `brou-seguro.example`, `ebrou-login.example`, `brouseguro.example`, `brou.com.uy.verificacion.example`, `rnicrosoft.example`, `santnader.example` → parecido. `itau.com.uy`, `comunicaciones.itau.com.uy`, `mail.brou.com.uy`, `dgi.gub.uy`, `broucher.example`, `capitaulo.example`, `computer.example` → no.
@@ -530,6 +537,7 @@ Tests extra (sin internet):
 - **Neutralizar:** `https://a.b.example/x?y=1` → `hxxps://a[.]b[.]example/x?y=1`.
 - **Red:** NS con timeout → `sin_datos`; `.uy` sin RDAP → `registrado: null` y `faltan` incluye `antiguedad`; RDAP `404`; bootstrap con URL `http:` → rechazada; RDAP que resuelve a IP privada → rechazado; respuesta de más de 256 KB → cortada.
 - **Servicio:** límite de pedidos y caché con reloj falso; más de 10 dominios → `400`.
+- **Mensajes armados (se generan en el test, no se commitean):** ZIP con 600 archivos `.txt` y `ultimo.exe` al final → `adjunto.comprimido_con_peligro` alta; remitente `avisos@relleno.example` y un encabezado de 300 KB antes de un cuerpo con `https://brou-seguro.example` → `contenido.lectura_parcial` media y veredicto `sospechoso`; 40 niveles de multipart → `contenido.lectura_parcial`; mail sin `From` → `faltan` incluye `remitente`.
 
 ## 19. Calidad
 - Tests de cada evaluador (todos los casos de la sección 18), de `leerEntrada`, de los parecidos, de las palabras, de `armarInforme`, de `neutralizar`, de la red falsa, del servicio y de la API.
@@ -557,18 +565,28 @@ En español, con este orden:
 ## 21. Fases
 
 ### Fase 1 — Motor, consultas y consola
-- [ ] Proyecto Next.js + TypeScript strict + Tailwind + shadcn/ui + Vitest + ESLint + Prettier
-- [ ] `.gitignore` (incluye `*.eml` y `*.msg` fuera de `test-data/`), `.env.example` (`NEXT_PUBLIC_WHATSAPP=59800000000`), `SECURITY.md`, README inicial
-- [ ] CI (lint, typecheck, test, build), gitleaks, CodeQL y Dependabot
-- [ ] `lib/leer`: tipo de entrada, postal-mime con límites, autenticación, HTML con htmlparser2, enlaces (desenvolver, extraer de texto), adjuntos (firma, SHA-256, ZIP, HTML/SVG como texto) (sección 6)
-- [ ] `lib/listas` y `lib/marcas`: listas, marcas, marca reclamada, parecidos y esqueleto (secciones 7 y 8)
-- [ ] `lib/evaluar`: palabras y las señales de las 5 categorías (sección 9)
-- [ ] `lib/informe`: `armarInforme`, veredicto, orden, `faltan`, `dominiosAConsultar` (sección 10)
-- [ ] `lib/textos`: textos por código, veredictos, qué hacer, palabras, `neutralizar`, fechas (sección 11)
-- [ ] `lib/consultas`: DNS (NS), bootstrap de IANA, RDAP y guardia SSRF reutilizada del chequeo (sección 13)
-- [ ] `test-data/` con los 25 casos y sus esperados escritos a mano
-- [ ] Tests de la sección 18
-- [ ] Consola `npm run analizar` con `--texto`, `--remitente`, `--json`, `--sin-red`, `--red` y `--ahora` (sección 15)
+- [x] Proyecto Next.js + TypeScript strict + Tailwind + shadcn/ui + Vitest + ESLint + Prettier
+- [x] `.gitignore` (incluye `*.eml` y `*.msg` fuera de `test-data/`), `.env.example` (`NEXT_PUBLIC_WHATSAPP=59800000000`), `SECURITY.md`, README inicial
+- [x] CI (lint, typecheck, test, build), gitleaks, CodeQL y Dependabot
+- [x] `lib/leer`: tipo de entrada, postal-mime con límites, autenticación, HTML con htmlparser2, enlaces (desenvolver, extraer de texto), adjuntos (firma, SHA-256, ZIP, HTML/SVG como texto) (sección 6)
+- [x] `lib/listas` y `lib/marcas`: listas, marcas, marca reclamada, parecidos y esqueleto (secciones 7 y 8)
+- [x] `lib/evaluar`: palabras y las señales de las 5 categorías (sección 9)
+- [x] `lib/informe`: `armarInforme`, veredicto, orden, `faltan`, `dominiosAConsultar` (sección 10)
+- [x] `lib/textos`: textos por código, veredictos, qué hacer, palabras, `neutralizar`, fechas (sección 11)
+- [x] `lib/consultas`: DNS (NS), bootstrap de IANA, RDAP y guardia SSRF reutilizada del chequeo (sección 13)
+- [x] `test-data/` con los 25 casos y sus esperados escritos a mano
+- [x] Tests de la sección 18
+- [x] Consola `npm run analizar` con `--texto`, `--remitente`, `--json`, `--sin-red`, `--red` y `--ahora` (sección 15)
+
+#### Correcciones de la revisión (2026-12-02)
+- [ ] `contenido.pedido_de_dinero_urgente` solo si pide transferir plata o cambiar de cuenta (flag nuevo `transferencia`) y nunca con `remitenteOficialVerificado`; «Mercado Pago» no cuenta como pago (secciones 9.1 y 9.6). Hoy un newsletter «Solo por 24 horas… pagá en cuotas» y una factura real de Antel que «vence hoy» salen «Peligroso». Casos 26 y 27
+- [ ] ZIP: revisar todos los nombres, no solo los primeros 500 (secciones 5, 6.4 y 9.5). Hoy un ZIP con 600 archivos y un `.exe` al final sale «Sin señales claras». Test generado
+- [ ] Señal `contenido.lectura_parcial` (media) cuando el mail no se pudo leer entero (sección 9.6). Hoy un encabezado de 300 KB hace que el cuerpo no se lea y el resultado sea «Sin señales claras». Tests generados
+- [ ] `enlace.marca_no_oficial`: también **alta** con `flags.urgencia`, no se emite para plataformas de la misma marca, y `sharepointonline.com` es oficial de Microsoft (secciones 7, 8.1 y 9.4). Hoy un aviso real de SharePoint sale «Peligroso» y «BROU: tu cuenta fue bloqueada, ingresá a…» sale «Sospechoso». Casos 28 y 29
+- [ ] El sitio oficial de la marca se muestra sin neutralizar (sección 10). Hoy la consola dice «Su sitio oficial es brou[.]com[.]uy»
+- [ ] `faltan` incluye `remitente` también en un mail sin `From` (sección 10)
+- [ ] `package.json` sin `latest`: versiones con `^` según `package-lock.json`, salvo `postal-mime`, que queda fija (sección 3)
+- [ ] El test de casos pasa de 25 a 29 mensajes, con los esperados nuevos escritos a mano
 
 ### Fase 2 — Web
 - [ ] `lib/servicio`: `obtenerDatosDominios` con caché, límite de pedidos y tiempo máximo
@@ -607,3 +625,12 @@ En español, con este orden:
 - Decisiones: ...
 - Probar a mano: ...
 -->
+
+### Fase 1 — 2026-12-02
+
+- Hecho: base de Next.js, TypeScript estricto, Tailwind y configuración de shadcn/ui, con ESLint, Prettier, Vitest, CI, Gitleaks, CodeQL y Dependabot. Se implementaron el lector de mensajes, las cinco categorías de señales, el informe, las consultas DNS/RDAP y la consola. Los 25 esperados de la sección 18 se transcribieron a mano. Los mensajes y los adjuntos son inventados, y todas las pruebas de red usan dobles.
+- Decisiones: se reutilizaron la guardia SSRF y el resolvedor del chequeo de dominio. El transporte HTTPS fija la IP validada, comprueba el certificado y limita la respuesta. Se distingue NXDOMAIN de un error o una respuesta sin registros NS. El analizador de Python quedó como referencia conceptual. Se usa el veredicto por peso de la SPEC y Return-Path queda como dato técnico.
+- Decisiones de lectura: límites MIME de 24 niveles, 256 partes y 256 KiB de encabezados. Los mails reenviados como adjuntos se tratan como adjuntos. Si PostalMime rechaza un mensaje por un límite, se intenta recuperar un prefijo acotado o los encabezados exteriores. Se fijó la versión de PostalMime para distinguir las partes HTML y texto originales, porque su salida pública puede sintetizar una representación a partir de la otra. Se agregó `casilla` a la lista de palabras del parecido de dominios para que la regla cubra el caso 15 (`microsoft-casilla.example`), con un test. Se conservó el esperado de la tabla.
+- Decisiones de infraestructura: el build usa Webpack por un fallo de Turbopack al iniciar PostCSS en Windows. La página base permite compilar Next.js. La interfaz de análisis, las rutas de la Fase 2 y los formatos extra siguen pendientes según el orden de la SPEC.
+- Probar a mano: correr el ejemplo `npm run analizar -- test-data/mensajes/brou-puntos.eml --sin-red --ahora 2026-12-02T15:00:00Z`. Revisar que diga «Peligroso», muestre la dirección neutralizada y liste la autenticación y la antigüedad como datos faltantes. Correr `npm run analizar -- test-data/mensajes/dominio-reciente.eml --red test-data/red/dominio-reciente.json --ahora 2026-12-02T15:00:00Z --json` y revisar la señal de dominio reciente con 2 días. Probar también `npm run analizar -- --texto "Tu cuenta fue bloqueada" --remitente BROU --sin-red`.
+- Antes de publicar: confirmar los dominios oficiales pendientes de la sección 8, revisar la redacción con otra persona y confirmar en GitHub que corren los flujos de CI y seguridad en el repositorio remoto.

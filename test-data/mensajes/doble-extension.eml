@@ -1,0 +1,17 @@
+From: avisos@empresa-ficticia.example
+Subject: Comprobante
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="raon-prueba"
+
+--raon-prueba
+Content-Type: text/plain; charset=UTF-8
+
+Te envío el comprobante.
+--raon-prueba
+Content-Type: application/octet-stream; name="comprobante.pdf.exe"
+Content-Disposition: attachment; filename="comprobante.pdf.exe"
+Content-Transfer-Encoding: base64
+
+TVplc3RvIG5vIGVzIHVuIHByb2dyYW1h
+--raon-prueba--

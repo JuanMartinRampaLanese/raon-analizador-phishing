@@ -1,0 +1,11 @@
+{
+  "veredicto": "peligroso",
+  "marca": null,
+  "senales": [
+    {
+      "codigo": "adjunto.disfrazado",
+      "peso": "alta"
+    }
+  ],
+  "faltan": ["antiguedad"]
+}

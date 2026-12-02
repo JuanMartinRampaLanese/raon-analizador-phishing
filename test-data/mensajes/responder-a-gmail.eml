@@ -1,0 +1,8 @@
+From: "Ventas - Proveedor Ficticio" <ventas@proveedor-ficticio.example>
+Subject: Datos bancarios
+Authentication-Results: mx.recepcion.example; dmarc=pass
+Reply-To: proveedor.ficticio.pagos@gmail.com
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Les informamos que cambiamos de cuenta bancaria. A partir de ahora, transferir a la nueva cuenta…

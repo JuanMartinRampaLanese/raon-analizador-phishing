@@ -1,0 +1,19 @@
+{
+  "veredicto": "peligroso",
+  "marca": "itau",
+  "senales": [
+    {
+      "codigo": "remitente.nombre_con_otra_direccion",
+      "peso": "alta"
+    },
+    {
+      "codigo": "enlace.marca_no_oficial",
+      "peso": "alta"
+    },
+    {
+      "codigo": "contenido.pide_credenciales",
+      "peso": "media"
+    }
+  ],
+  "faltan": ["autenticacion", "antiguedad"]
+}

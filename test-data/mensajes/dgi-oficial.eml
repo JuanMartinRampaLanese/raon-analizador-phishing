@@ -1,0 +1,7 @@
+From: "DGI" <notificaciones@dgi.gub.uy>
+Subject: Recordatorio de vencimiento
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Te recordamos que el próximo vencimiento es el 15/12/2026. Podés consultar tu estado de cuenta en https://www.dgi.gub.uy

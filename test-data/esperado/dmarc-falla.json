@@ -1,0 +1,11 @@
+{
+  "veredicto": "peligroso",
+  "marca": null,
+  "senales": [
+    {
+      "codigo": "autenticacion.falla",
+      "peso": "alta"
+    }
+  ],
+  "faltan": ["antiguedad"]
+}

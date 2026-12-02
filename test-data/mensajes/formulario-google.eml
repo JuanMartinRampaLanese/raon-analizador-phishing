@@ -1,0 +1,7 @@
+From: "Soporte de correo" <soporte.correo.ficticio@gmail.com>
+Subject: Tu casilla será suspendida
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Verificá tu cuenta de correo en las próximas 24 horas: https://docs.google.com/forms/d/e/ejemplo/viewform

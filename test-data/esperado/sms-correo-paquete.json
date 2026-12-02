@@ -1,0 +1,23 @@
+{
+  "veredicto": "peligroso",
+  "marca": "correo",
+  "senales": [
+    {
+      "codigo": "enlace.marca_no_oficial",
+      "peso": "alta"
+    },
+    {
+      "codigo": "enlace.acortado",
+      "peso": "media"
+    },
+    {
+      "codigo": "contenido.pide_pago",
+      "peso": "baja"
+    },
+    {
+      "codigo": "contenido.gancho",
+      "peso": "baja"
+    }
+  ],
+  "faltan": ["remitente", "autenticacion"]
+}

@@ -1,0 +1,7 @@
+From: "Cobros" <facturas@cobros-ya.example>
+Subject: Tu factura
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Te dejamos el enlace para ver tu factura: https://cobros-ya.example/factura/8841

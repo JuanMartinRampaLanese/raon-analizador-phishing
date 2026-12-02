@@ -1,0 +1,15 @@
+{
+  "veredicto": "peligroso",
+  "marca": null,
+  "senales": [
+    {
+      "codigo": "enlace.usuario_en_direccion",
+      "peso": "alta"
+    },
+    {
+      "codigo": "enlace.ip",
+      "peso": "media"
+    }
+  ],
+  "faltan": ["antiguedad"]
+}

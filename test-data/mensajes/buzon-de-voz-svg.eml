@@ -1,0 +1,18 @@
+From: "Microsoft 365" <notificaciones@avisos-voz.example>
+Subject: Mensaje de voz
+Authentication-Results: mx.recepcion.example; spf=softfail; dkim=none; dmarc=none
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="raon-prueba"
+
+--raon-prueba
+Content-Type: text/plain; charset=UTF-8
+
+Tenés un mensaje de voz nuevo. Abrí el archivo adjunto para escucharlo.
+--raon-prueba
+Content-Type: image/svg+xml; name="mensaje-de-voz.svg"
+Content-Disposition: attachment; filename="mensaje-de-voz.svg"
+Content-Transfer-Encoding: base64
+
+PHN2Zz48c2NyaXB0PndpbmRvdy5sb2NhdGlvbiA9ICJodHRwczovL2F2aXNvcy12b3ouZXhhbXBs
+ZSI7PC9zY3JpcHQ+PC9zdmc+
+--raon-prueba--

@@ -1,0 +1,12 @@
+{
+  "cobros-ya.example": {
+    "existe": {
+      "ok": true,
+      "valor": true
+    },
+    "registrado": {
+      "ok": true,
+      "valor": "2026-11-30T10:00:00Z"
+    }
+  }
+}

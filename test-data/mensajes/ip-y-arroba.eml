@@ -1,0 +1,7 @@
+From: avisos@empresa-ficticia.example
+Subject: Enlaces
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Te dejo los enlaces. http://203.0.113.10/factura y http://www.itau.com.uy@login-seguro.example/

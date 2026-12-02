@@ -1,0 +1,17 @@
+From: cobranzas@empresa-ficticia.example
+Subject: Factura
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="raon-prueba"
+
+--raon-prueba
+Content-Type: text/plain; charset=UTF-8
+
+Adjuntamos la factura pendiente de pago.
+--raon-prueba
+Content-Type: text/html; name="factura-pendiente.html"
+Content-Disposition: attachment; filename="factura-pendiente.html"
+Content-Transfer-Encoding: base64
+
+PGZvcm0+PC9mb3JtPg==
+--raon-prueba--

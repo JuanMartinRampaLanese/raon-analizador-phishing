@@ -1,0 +1,6 @@
+referencia/
+.next/
+next-env.d.ts
+package-lock.json
+SPEC.md
+AGENTS.md

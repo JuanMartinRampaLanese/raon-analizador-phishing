@@ -1,0 +1,21 @@
+From: avisos@empresa-ficticia.example
+Subject: Documentos
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="raon-prueba"
+
+--raon-prueba
+Content-Type: text/plain; charset=UTF-8
+
+Adjunto los documentos.
+--raon-prueba
+Content-Type: application/zip; name="documentos.zip"
+Content-Disposition: attachment; filename="documentos.zip"
+Content-Transfer-Encoding: base64
+
+UEsDBBQAAAAIAGtkgl31oEKlFQAAABMAAAASAAAAY29tcHJvYmFudGUucGRmLmpzc87PK0nNy0zJ
+V0hJVSgoKk1NSgQAUEsDBBQAAAAIAGxkgl1NThr6CQAAAAcAAAAJAAAAbGVlbWUudHh0c81KzS3I
+yQcAUEsBAhQAFAAAAAgAbGSCXfWgQqUVAAAAEwAAABIAAAAAAAAAAAAAAAAAAAAAAGNvbXByb2Jh
+bnRlLnBkZi5qc1BLAQIUABQAAAAIAGxkgl1NThr6CQAAAAcAAAAJAAAAAAAAAAAAAAAAAEUAAABs
+ZWVtZS50eHRQSwUGAAAAAAIAAgB3AAAAdQAAAAAA
+--raon-prueba--

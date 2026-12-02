@@ -1,0 +1,11 @@
+{
+  "veredicto": "peligroso",
+  "marca": null,
+  "senales": [
+    {
+      "codigo": "remitente.dominio_inexistente",
+      "peso": "alta"
+    }
+  ],
+  "faltan": ["autenticacion"]
+}

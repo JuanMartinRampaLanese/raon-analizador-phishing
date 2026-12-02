@@ -1,0 +1,39 @@
+{
+  "veredicto": "peligroso",
+  "marca": "brou",
+  "senales": [
+    {
+      "codigo": "remitente.parecido_a_marca",
+      "peso": "alta"
+    },
+    {
+      "codigo": "enlace.texto_enganoso",
+      "peso": "alta"
+    },
+    {
+      "codigo": "enlace.parecido_a_marca",
+      "peso": "alta"
+    },
+    {
+      "codigo": "contenido.pide_credenciales",
+      "peso": "alta"
+    },
+    {
+      "codigo": "enlace.sin_cifrar",
+      "peso": "baja"
+    },
+    {
+      "codigo": "contenido.urgencia",
+      "peso": "baja"
+    },
+    {
+      "codigo": "contenido.gancho",
+      "peso": "baja"
+    },
+    {
+      "codigo": "contenido.saludo_generico",
+      "peso": "baja"
+    }
+  ],
+  "faltan": ["autenticacion", "antiguedad"]
+}

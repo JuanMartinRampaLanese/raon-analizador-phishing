@@ -1,0 +1,12 @@
+{
+  "dominio-que-no-existe.example": {
+    "existe": {
+      "ok": true,
+      "valor": false
+    },
+    "registrado": {
+      "ok": true,
+      "valor": null
+    }
+  }
+}

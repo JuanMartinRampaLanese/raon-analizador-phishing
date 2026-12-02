@@ -1,0 +1,11 @@
+{
+  "veredicto": "peligroso",
+  "marca": null,
+  "senales": [
+    {
+      "codigo": "adjunto.comprimido_con_peligro",
+      "peso": "alta"
+    }
+  ],
+  "faltan": ["antiguedad"]
+}

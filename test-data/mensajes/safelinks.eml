@@ -1,0 +1,7 @@
+From: "Mesa de ayuda" <ayuda@empresa-ficticia.example>
+Subject: Tu casilla está llena
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<p>Tu casilla está llena. Ingresá acá para ampliarla.</p><a href="https://ejemplo.safelinks.protection.outlook.com/?url=https%3A%2F%2Fmicrosoft-casilla.example%2Fingreso">Ampliar casilla</a>

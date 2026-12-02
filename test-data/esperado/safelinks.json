@@ -1,0 +1,11 @@
+{
+  "veredicto": "peligroso",
+  "marca": null,
+  "senales": [
+    {
+      "codigo": "enlace.parecido_a_marca",
+      "peso": "alta"
+    }
+  ],
+  "faltan": ["antiguedad"]
+}

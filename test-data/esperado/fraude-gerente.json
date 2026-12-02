@@ -1,0 +1,19 @@
+{
+  "veredicto": "peligroso",
+  "marca": null,
+  "senales": [
+    {
+      "codigo": "contenido.pedido_de_dinero_urgente",
+      "peso": "alta"
+    },
+    {
+      "codigo": "contenido.urgencia",
+      "peso": "baja"
+    },
+    {
+      "codigo": "contenido.secreto",
+      "peso": "baja"
+    }
+  ],
+  "faltan": []
+}

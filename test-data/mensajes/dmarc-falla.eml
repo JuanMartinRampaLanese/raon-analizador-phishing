@@ -1,0 +1,7 @@
+From: "Banco Ficticio" <avisos@banco-ficticio.example>
+Subject: Movimiento
+Authentication-Results: mx.recepcion.example; spf=fail; dkim=none; dmarc=fail
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Revisá el movimiento de tu cuenta. https://banco-ficticio.example/movimientos

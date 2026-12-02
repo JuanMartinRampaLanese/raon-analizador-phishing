@@ -1,0 +1,7 @@
+From: "Notificaciones" <notificaciones@aviso-cliente.example>
+Subject: Aviso
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<p>Tenés un aviso nuevo.</p><a href="https://sаntander.example/aviso">Ver detalle</a>

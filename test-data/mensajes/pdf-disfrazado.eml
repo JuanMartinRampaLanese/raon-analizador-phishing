@@ -1,0 +1,19 @@
+From: avisos@empresa-ficticia.example
+Subject: Factura
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="raon-prueba"
+
+--raon-prueba
+Content-Type: text/plain; charset=UTF-8
+
+Va la factura.
+--raon-prueba
+Content-Type: application/pdf; name="factura.pdf"
+Content-Disposition: attachment; filename="factura.pdf"
+Content-Transfer-Encoding: base64
+
+UEsDBBQAAAAIAGxkgl1NThr6CQAAAAcAAAAJAAAAZGF0b3MudHh0c81KzS3IyQcAUEsBAhQAFAAA
+AAgAbGSCXU1OGvoJAAAABwAAAAkAAAAAAAAAAAAAAAAAAAAAAGRhdG9zLnR4dFBLBQYAAAAAAQAB
+ADcAAAAwAAAAAAA=
+--raon-prueba--

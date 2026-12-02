@@ -1,0 +1,19 @@
+From: avisos@empresa-ficticia.example
+Subject: Pedido
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="raon-prueba"
+
+--raon-prueba
+Content-Type: text/plain; charset=UTF-8
+
+Te mando el pedido. La contraseña del archivo es 1234.
+--raon-prueba
+Content-Type: application/zip; name="pedido.zip"
+Content-Disposition: attachment; filename="pedido.zip"
+Content-Transfer-Encoding: base64
+
+UEsDBBQAAAAIAGxkgl3kd8VmEAAAAA4AAAAKAAAAcGVkaWRvLnBkZlMNcHFTyMwrS80rSUzJBwBQ
+SwECFAAUAAEACABsZIJd5HfFZhAAAAAOAAAACgAAAAAAAAAAAAAAAAAAAAAAcGVkaWRvLnBkZlBL
+BQYAAAAAAQABADgAAAA4AAAAAAA=
+--raon-prueba--

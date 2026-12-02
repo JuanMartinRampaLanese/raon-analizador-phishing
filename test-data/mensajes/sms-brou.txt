@@ -1,0 +1,1 @@
+BROU: Tu cuenta fue bloqueada por seguridad. Ingresá a https://brou-uy.example/login y verificá tu identidad en las próximas 24 hs.

@@ -1,0 +1,2 @@
+* text=auto
+/test-data/mensajes/*.eml text eol=crlf

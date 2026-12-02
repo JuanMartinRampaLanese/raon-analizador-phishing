@@ -1,0 +1,19 @@
+{
+  "veredicto": "peligroso",
+  "marca": "brou",
+  "senales": [
+    {
+      "codigo": "enlace.parecido_a_marca",
+      "peso": "alta"
+    },
+    {
+      "codigo": "contenido.pide_credenciales",
+      "peso": "alta"
+    },
+    {
+      "codigo": "contenido.urgencia",
+      "peso": "baja"
+    }
+  ],
+  "faltan": ["remitente", "autenticacion", "antiguedad"]
+}

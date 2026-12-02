@@ -1,0 +1,141 @@
+import { unzipSync } from "fflate";
+import type { Attachment } from "postal-mime";
+import { paginas } from "../listas";
+import type { Adjunto, Firma } from "../modelo";
+
+const firmas: [Firma, number[]][] = [
+  ["exe", [0x4d, 0x5a]],
+  ["elf", [0x7f, 0x45, 0x4c, 0x46]],
+  ["zip", [0x50, 0x4b, 3, 4]],
+  ["rar", [0x52, 0x61, 0x72, 0x21]],
+  ["7z", [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]],
+  ["gzip", [0x1f, 0x8b]],
+  ["ole", [0xd0, 0xcf, 0x11, 0xe0]],
+  ["pdf", [0x25, 0x50, 0x44, 0x46]],
+  ["png", [0x89, 0x50, 0x4e, 0x47]],
+  ["jpeg", [0xff, 0xd8, 0xff]],
+  ["gif", [0x47, 0x49, 0x46, 0x38]],
+];
+
+export function extensionesDe(nombre: string): string[] {
+  const base = nombre.split(/[/\\]/u).at(-1) ?? "";
+  return base.toLowerCase().match(/\.[a-z\d][a-z\d-]*(?=\.|$)/gu) ?? [];
+}
+
+function firmaDe(bytes: Uint8Array): Firma {
+  return (
+    firmas.find(([, firma]) =>
+      firma.every((byte, i) => bytes[i] === byte),
+    )?.[0] ??
+    (new TextDecoder().decode(bytes.subarray(32769, 32774)) === "CD001"
+      ? "iso"
+      : "desconocida")
+  );
+}
+
+function directorioCifrado(bytes: Uint8Array): boolean {
+  const vista = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const limite = Math.max(0, bytes.length - 65557);
+  let fin = bytes.length - 22;
+  while (
+    fin >= limite &&
+    !(
+      vista.getUint32(fin, true) === 0x06054b50 &&
+      fin + 22 + vista.getUint16(fin + 20, true) === bytes.length
+    )
+  )
+    fin--;
+  if (fin < limite) throw new Error("No se encontró el directorio ZIP.");
+  let cantidad = vista.getUint16(fin + 10, true);
+  let cursor = vista.getUint32(fin + 16, true);
+  if (cantidad === 0xffff || cursor === 0xffffffff) {
+    const localizador = fin - 20;
+    if (vista.getUint32(localizador, true) !== 0x07064b50)
+      throw new Error("Directorio ZIP64 incompleto.");
+    const inicio64 = Number(vista.getBigUint64(localizador + 8, true));
+    if (vista.getUint32(inicio64, true) !== 0x06064b50)
+      throw new Error("Directorio ZIP64 inválido.");
+    cantidad = Number(vista.getBigUint64(inicio64 + 32, true));
+    cursor = Number(vista.getBigUint64(inicio64 + 48, true));
+  }
+  if (cantidad > Math.floor((fin - cursor) / 46))
+    throw new Error("Directorio ZIP inválido.");
+  let cifrado = false;
+  for (let i = 0; i < cantidad; i++) {
+    if (cursor + 46 > fin || vista.getUint32(cursor, true) !== 0x02014b50)
+      throw new Error("Entrada ZIP inválida.");
+    cifrado ||= (vista.getUint16(cursor + 8, true) & 1) !== 0;
+    cursor +=
+      46 +
+      vista.getUint16(cursor + 28, true) +
+      vista.getUint16(cursor + 30, true) +
+      vista.getUint16(cursor + 32, true);
+  }
+  if (cursor > fin) throw new Error("Directorio ZIP truncado.");
+  return cifrado;
+}
+
+function leerZip(bytes: Uint8Array): NonNullable<Adjunto["zip"]> {
+  const archivos: string[] = [];
+  let truncado = false;
+  let cifrado = false;
+  try {
+    cifrado = directorioCifrado(bytes);
+    unzipSync(bytes, {
+      filter(info) {
+        if (archivos.length < 500) archivos.push(info.name);
+        else truncado = true;
+        return false;
+      },
+    });
+    return { cifrado, archivos, truncado, error: null };
+  } catch {
+    return {
+      cifrado,
+      archivos,
+      truncado,
+      error: "No pudimos leer el directorio del ZIP.",
+    };
+  }
+}
+
+export async function leerAdjunto(archivo: Attachment): Promise<Adjunto> {
+  const contenido = archivo.content;
+  if (typeof contenido === "string")
+    throw new Error("Se esperaban bytes del adjunto.");
+  const bytes =
+    contenido instanceof Uint8Array ? contenido : new Uint8Array(contenido);
+  const buffer =
+    bytes.buffer instanceof ArrayBuffer
+      ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+      : new Uint8Array(bytes);
+  const hash = await crypto.subtle.digest("SHA-256", buffer);
+  const extensiones = extensionesDe(archivo.filename ?? "");
+  const ultima = extensiones.at(-1) ?? "";
+  const firma = firmaDe(bytes);
+  const adjunto: Adjunto = {
+    nombre: archivo.filename,
+    extensiones,
+    tipoDeclarado: archivo.mimeType,
+    tamano: bytes.byteLength,
+    sha256: Array.from(new Uint8Array(hash), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join(""),
+    firma,
+  };
+  if (ultima === ".zip" || firma === "zip") adjunto.zip = leerZip(bytes);
+  if (ultima === ".svg" || paginas.has(ultima)) {
+    const texto = new TextDecoder().decode(bytes.subarray(0, 2 * 1024 * 1024));
+    adjunto.activo = {
+      script: /<script\b|\bon[a-z]+\s*=|<foreignobject\b|\batob\s*\(/iu.test(
+        texto,
+      ),
+      formulario: /<form\b/iu.test(texto),
+      redireccion:
+        /<meta\b[^>]*\bhttp-equiv\s*=\s*["']?refresh\b|\b(?:window\s*\.\s*location|location\s*\.\s*href)\b/iu.test(
+          texto,
+        ),
+    };
+  }
+  return adjunto;
+}

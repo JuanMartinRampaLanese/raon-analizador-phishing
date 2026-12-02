@@ -1,0 +1,6 @@
+{
+  "veredicto": "sin_senales",
+  "marca": null,
+  "senales": [],
+  "faltan": ["remitente", "autenticacion"]
+}

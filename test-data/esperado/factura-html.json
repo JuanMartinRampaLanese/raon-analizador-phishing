@@ -1,0 +1,15 @@
+{
+  "veredicto": "peligroso",
+  "marca": null,
+  "senales": [
+    {
+      "codigo": "adjunto.pagina_web",
+      "peso": "alta"
+    },
+    {
+      "codigo": "contenido.pide_pago",
+      "peso": "baja"
+    }
+  ],
+  "faltan": ["antiguedad"]
+}

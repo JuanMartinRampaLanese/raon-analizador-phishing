@@ -1,0 +1,15 @@
+{
+  "veredicto": "peligroso",
+  "marca": null,
+  "senales": [
+    {
+      "codigo": "adjunto.ejecutable",
+      "peso": "alta"
+    },
+    {
+      "codigo": "adjunto.nombre_enganoso",
+      "peso": "alta"
+    }
+  ],
+  "faltan": ["antiguedad"]
+}

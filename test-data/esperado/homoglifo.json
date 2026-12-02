@@ -1,0 +1,14 @@
+{
+  "veredicto": "peligroso",
+  "marca": null,
+  "senales": [
+    {
+      "codigo": "enlace.caracteres_enganosos",
+      "peso": "alta"
+    }
+  ],
+  "faltan": ["antiguedad"],
+  "datos": {
+    "marca": "santander"
+  }
+}

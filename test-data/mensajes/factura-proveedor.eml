@@ -1,0 +1,17 @@
+From: facturacion@proveedor-ficticio.example
+Subject: Factura de noviembre
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="raon-prueba"
+
+--raon-prueba
+Content-Type: text/plain; charset=UTF-8
+
+Te adjuntamos la factura de noviembre. Podés pagarla por transferencia como siempre.
+--raon-prueba
+Content-Type: application/pdf; name="factura-0001-123.pdf"
+Content-Disposition: attachment; filename="factura-0001-123.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERiBpbnZlbnRhZG8=
+--raon-prueba--

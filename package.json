@@ -1,0 +1,44 @@
+{
+  "name": "raon-analizador-phishing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "next build --webpack",
+    "format:check": "prettier --check .",
+    "analizar": "tsx scripts/analizar.ts"
+  },
+  "dependencies": {
+    "fflate": "latest",
+    "htmlparser2": "latest",
+    "ipaddr.js": "latest",
+    "next": "latest",
+    "postal-mime": "4.2.1",
+    "punycode": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "tldts": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "latest",
+    "@types/node": "^24",
+    "@types/punycode": "latest",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "latest",
+    "prettier": "latest",
+    "tailwindcss": "^4",
+    "tsx": "latest",
+    "typescript": "^5.9",
+    "vitest": "latest"
+  }
+}

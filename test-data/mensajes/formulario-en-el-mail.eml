@@ -1,0 +1,7 @@
+From: avisos@cobros-online.example
+Subject: Confirmá tu pago
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<p>Ingresá tu clave para confirmar el pago.</p><form action="https://cobros-online.example/pagar"><input type="password"></form>

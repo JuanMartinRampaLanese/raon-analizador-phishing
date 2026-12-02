@@ -1,0 +1,15 @@
+{
+  "veredicto": "peligroso",
+  "marca": null,
+  "senales": [
+    {
+      "codigo": "remitente.responder_a_otro",
+      "peso": "alta"
+    },
+    {
+      "codigo": "contenido.cambio_de_cuenta",
+      "peso": "media"
+    }
+  ],
+  "faltan": ["antiguedad"]
+}

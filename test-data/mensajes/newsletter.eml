@@ -1,0 +1,7 @@
+From: "Tienda Ficticia" <novedades@tienda-ficticia.example>
+Subject: Solo por 24 horas: 20 % en toda la tienda
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<p>Pasá por la tienda. &zwnj;&zwnj;&zwnj; </p><a href="https://tienda-ficticia.us1.list-manage.com/track/click?u=1">www.tienda-ficticia.example</a>

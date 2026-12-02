@@ -1,0 +1,14 @@
+{
+  "veredicto": "peligroso",
+  "marca": null,
+  "senales": [
+    {
+      "codigo": "remitente.dominio_reciente",
+      "peso": "alta"
+    }
+  ],
+  "faltan": [],
+  "datos": {
+    "dias": 2
+  }
+}

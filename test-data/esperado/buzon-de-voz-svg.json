@@ -1,0 +1,19 @@
+{
+  "veredicto": "peligroso",
+  "marca": "microsoft",
+  "senales": [
+    {
+      "codigo": "adjunto.pagina_web",
+      "peso": "alta"
+    },
+    {
+      "codigo": "remitente.marca_no_oficial",
+      "peso": "media"
+    },
+    {
+      "codigo": "autenticacion.no_verificado",
+      "peso": "media"
+    }
+  ],
+  "faltan": ["antiguedad"]
+}
