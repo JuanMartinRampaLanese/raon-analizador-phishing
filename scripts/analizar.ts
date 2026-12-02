@@ -6,7 +6,6 @@ import { armarInforme, dominiosAConsultar } from "../lib/informe";
 import { ErrorEntrada, leerEntrada } from "../lib/leer";
 import type { DatosDominio } from "../lib/modelo";
 import { textosFaltan, veredictos } from "../lib/textos";
-import { neutralizar } from "../lib/textos/neutralizar";
 
 const ayuda =
   "Uso: npm run analizar -- mail.eml [--sin-red | --red datos.json] [--ahora fecha-ISO] [--json]\n" +
@@ -167,8 +166,8 @@ async function main(): Promise<void> {
       "Dice ser de " +
         informe.marcaReclamada.nombre +
         ". Su sitio oficial es " +
-        neutralizar(informe.marcaReclamada.sitioOficial) +
-        ".",
+        informe.marcaReclamada.sitioOficial +
+        ". Escribí la dirección a mano.",
     );
   }
   for (const s of informe.senales) {
@@ -182,8 +181,6 @@ async function main(): Promise<void> {
       lineas.push("  • " + textosFaltan[falta]);
   }
   if (informe.notas.length) lineas.push("", ...informe.notas);
-  if (mensaje.avisos.includes("lectura_parcial"))
-    lineas.push("El mensaje se pudo leer solo en parte.");
   process.stdout.write(lineas.join("\n") + "\n");
 }
 

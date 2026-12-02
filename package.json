@@ -16,29 +16,29 @@
     "analizar": "tsx scripts/analizar.ts"
   },
   "dependencies": {
-    "fflate": "latest",
-    "htmlparser2": "latest",
-    "ipaddr.js": "latest",
-    "next": "latest",
+    "fflate": "^0.8.3",
+    "htmlparser2": "^12.0.0",
+    "ipaddr.js": "^2.5.0",
+    "next": "^16.4.6",
     "postal-mime": "4.2.1",
-    "punycode": "latest",
-    "react": "latest",
-    "react-dom": "latest",
-    "tldts": "latest",
-    "zod": "latest"
+    "punycode": "^2.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tldts": "^7.6.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "latest",
-    "@types/node": "^24",
-    "@types/punycode": "latest",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.19.4",
+    "@types/punycode": "^2.1.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "latest",
-    "prettier": "latest",
-    "tailwindcss": "^4",
-    "tsx": "latest",
-    "typescript": "^5.9",
-    "vitest": "latest"
+    "eslint-config-next": "^16.4.6",
+    "prettier": "^3.10.1",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

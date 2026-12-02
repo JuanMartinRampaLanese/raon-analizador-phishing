@@ -1,0 +1,7 @@
+From: "Juan Pérez (vía SharePoint)" <no-reply@sharepointonline.com>
+Subject: Archivo compartido
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<p>Juan compartió un archivo con vos. <a href="https://estudio-ficticio.sharepoint.com/:x:/s/conta/abc">Abrir</a></p>

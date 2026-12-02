@@ -1,0 +1,7 @@
+From: Antel <facturas@antel.com.uy>
+Subject: Tu factura vence hoy
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<p>Tu factura vence hoy. Podés pagarla en <a href="https://www.antel.com.uy/pagar">antel.com.uy</a></p>

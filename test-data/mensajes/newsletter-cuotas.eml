@@ -1,0 +1,8 @@
+From: Tienda Ficticia <novedades@tienda-ficticia.example>
+Subject: Solo por 24 horas: 12 cuotas sin recargo
+Authentication-Results: mx.recepcion.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Aprovechá: pagá en 12 cuotas con Mercado Pago.
+https://tienda-ficticia.example/ofertas

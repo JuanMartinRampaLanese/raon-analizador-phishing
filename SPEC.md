@@ -579,14 +579,14 @@ En español, con este orden:
 - [x] Consola `npm run analizar` con `--texto`, `--remitente`, `--json`, `--sin-red`, `--red` y `--ahora` (sección 15)
 
 #### Correcciones de la revisión (2026-12-02)
-- [ ] `contenido.pedido_de_dinero_urgente` solo si pide transferir plata o cambiar de cuenta (flag nuevo `transferencia`) y nunca con `remitenteOficialVerificado`; «Mercado Pago» no cuenta como pago (secciones 9.1 y 9.6). Hoy un newsletter «Solo por 24 horas… pagá en cuotas» y una factura real de Antel que «vence hoy» salen «Peligroso». Casos 26 y 27
-- [ ] ZIP: revisar todos los nombres, no solo los primeros 500 (secciones 5, 6.4 y 9.5). Hoy un ZIP con 600 archivos y un `.exe` al final sale «Sin señales claras». Test generado
-- [ ] Señal `contenido.lectura_parcial` (media) cuando el mail no se pudo leer entero (sección 9.6). Hoy un encabezado de 300 KB hace que el cuerpo no se lea y el resultado sea «Sin señales claras». Tests generados
-- [ ] `enlace.marca_no_oficial`: también **alta** con `flags.urgencia`, no se emite para plataformas de la misma marca, y `sharepointonline.com` es oficial de Microsoft (secciones 7, 8.1 y 9.4). Hoy un aviso real de SharePoint sale «Peligroso» y «BROU: tu cuenta fue bloqueada, ingresá a…» sale «Sospechoso». Casos 28 y 29
-- [ ] El sitio oficial de la marca se muestra sin neutralizar (sección 10). Hoy la consola dice «Su sitio oficial es brou[.]com[.]uy»
-- [ ] `faltan` incluye `remitente` también en un mail sin `From` (sección 10)
-- [ ] `package.json` sin `latest`: versiones con `^` según `package-lock.json`, salvo `postal-mime`, que queda fija (sección 3)
-- [ ] El test de casos pasa de 25 a 29 mensajes, con los esperados nuevos escritos a mano
+- [x] `contenido.pedido_de_dinero_urgente` solo si pide transferir plata o cambiar de cuenta (flag nuevo `transferencia`) y nunca con `remitenteOficialVerificado`; «Mercado Pago» no cuenta como pago (secciones 9.1 y 9.6). Hoy un newsletter «Solo por 24 horas… pagá en cuotas» y una factura real de Antel que «vence hoy» salen «Peligroso». Casos 26 y 27
+- [x] ZIP: revisar todos los nombres, no solo los primeros 500 (secciones 5, 6.4 y 9.5). Hoy un ZIP con 600 archivos y un `.exe` al final sale «Sin señales claras». Test generado
+- [x] Señal `contenido.lectura_parcial` (media) cuando el mail no se pudo leer entero (sección 9.6). Hoy un encabezado de 300 KB hace que el cuerpo no se lea y el resultado sea «Sin señales claras». Tests generados
+- [x] `enlace.marca_no_oficial`: también **alta** con `flags.urgencia`, no se emite para plataformas de la misma marca, y `sharepointonline.com` es oficial de Microsoft (secciones 7, 8.1 y 9.4). Hoy un aviso real de SharePoint sale «Peligroso» y «BROU: tu cuenta fue bloqueada, ingresá a…» sale «Sospechoso». Casos 28 y 29
+- [x] El sitio oficial de la marca se muestra sin neutralizar (sección 10). Hoy la consola dice «Su sitio oficial es brou[.]com[.]uy»
+- [x] `faltan` incluye `remitente` también en un mail sin `From` (sección 10)
+- [x] `package.json` sin `latest`: versiones con `^` según `package-lock.json`, salvo `postal-mime`, que queda fija (sección 3)
+- [x] El test de casos pasa de 25 a 29 mensajes, con los esperados nuevos escritos a mano
 
 ### Fase 2 — Web
 - [ ] `lib/servicio`: `obtenerDatosDominios` con caché, límite de pedidos y tiempo máximo
@@ -634,3 +634,10 @@ En español, con este orden:
 - Decisiones de infraestructura: el build usa Webpack por un fallo de Turbopack al iniciar PostCSS en Windows. La página base permite compilar Next.js. La interfaz de análisis, las rutas de la Fase 2 y los formatos extra siguen pendientes según el orden de la SPEC.
 - Probar a mano: correr el ejemplo `npm run analizar -- test-data/mensajes/brou-puntos.eml --sin-red --ahora 2026-12-02T15:00:00Z`. Revisar que diga «Peligroso», muestre la dirección neutralizada y liste la autenticación y la antigüedad como datos faltantes. Correr `npm run analizar -- test-data/mensajes/dominio-reciente.eml --red test-data/red/dominio-reciente.json --ahora 2026-12-02T15:00:00Z --json` y revisar la señal de dominio reciente con 2 días. Probar también `npm run analizar -- --texto "Tu cuenta fue bloqueada" --remitente BROU --sin-red`.
 - Antes de publicar: confirmar los dominios oficiales pendientes de la sección 8, revisar la redacción con otra persona y confirmar en GitHub que corren los flujos de CI y seguridad en el repositorio remoto.
+
+### Fase 1 — Correcciones de la revisión del 2026-12-02
+
+- Hecho: se distinguieron los pagos de las transferencias y se ajustaron las señales de urgencia, links de marca y lectura parcial. Se agregó `sharepointonline.com` a Microsoft, se registraron las plataformas de Microsoft y Google y se marcó como faltante el remitente en mails sin `From`. La consola muestra el dominio oficial tal cual y los enlaces del mensaje neutralizados.
+- Hecho: se transcribieron a mano los esperados de los casos 26 a 29. El ZIP grande, los mails con límites de lectura y el mail sin `From` se arman en memoria dentro de los tests. El manifiesto y el lockfile ahora declaran rangos a partir de las versiones ya resueltas, con PostalMime fijo.
+- Decisiones: se omiten las menciones de Mercado Pago sin desplazar las posiciones de la evidencia. Se conservan los límites MIME y la recuperación parcial existentes. El ZIP mantiene hasta 500 nombres para mostrar y hasta 20 nombres peligrosos detectados en todo el directorio, sin descomprimir.
+- Probar a mano: corré `npm run analizar -- test-data/mensajes/factura-oficial-vence-hoy.eml --sin-red` y repetilo con `newsletter-cuotas.eml` y `sharepoint-compartido.eml`. Los primeros dos deben dar «Sin señales claras» y SharePoint «Sospechoso». Corré `npm run analizar -- --texto "BROU: Tu cuenta fue bloqueada. Ingresá a https://seguridad-cuentas.example" --sin-red` y confirmá «Peligroso», el sitio oficial `brou.com.uy` y el destino del mensaje neutralizado.

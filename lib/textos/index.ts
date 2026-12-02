@@ -191,6 +191,11 @@ export const textosSenales = {
     "Estos caracteres pueden dificultar que los filtros reconozcan palabras.",
     "Revisá el contexto del mensaje antes de actuar.",
   ],
+  "contenido.lectura_parcial": [
+    "El mail se pudo leer solo en parte",
+    "El mail superó uno de los límites de lectura. Una estructura así puede dificultar la revisión de los filtros.",
+    "Confirmá el mensaje por otro canal antes de actuar.",
+  ],
   "contenido.urgencia": [
     "El mensaje mete apuro",
     "El texto intenta que actúes rápido.",
@@ -247,7 +252,7 @@ export const pasos = [
 ];
 
 export const textosFaltan = {
-  remitente: "El remitente. Pegaste solo el texto, sin los encabezados.",
+  remitente: "El remitente. El mensaje no incluye una dirección de origen.",
   autenticacion:
     "La autenticación. El mensaje no tiene resultados de autenticación.",
   antiguedad: "La antigüedad de uno o más dominios.",

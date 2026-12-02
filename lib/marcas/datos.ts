@@ -219,6 +219,7 @@ export const marcas: Marca[] = [
       "office365.com",
       "microsoftonline.com",
       "microsoft365.com",
+      "sharepointonline.com",
       "live.com",
       "outlook.com",
       "cloud.microsoft",

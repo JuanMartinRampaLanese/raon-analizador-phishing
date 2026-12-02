@@ -65,7 +65,9 @@ function senal(
     queHacer,
     categoria: categorias[codigo.split(".")[0] as keyof typeof categorias],
     explicacion: plantilla.replace(/\{(\w+)\}/gu, (_, variable: string) =>
-      neutralizar(String(variables[variable] ?? "")),
+      variable === "sitioOficial"
+        ? String(variables.sitioOficial ?? "")
+        : neutralizar(String(variables[variable] ?? "")),
     ),
     evidencia: [...new Set(evidencia.map(neutralizar))].slice(0, 5),
     datos,
@@ -298,18 +300,23 @@ export function evaluarEnlaces(m: MensajeLeido, ctx: Contexto): Senal[] {
       );
     }
     const marca = ctx.marca?.marca;
+    const servicio = e.host ? plataforma(e.host, url.pathname) : undefined;
     if (
       e.host &&
       marca &&
       !ctx.remitenteOficialVerificado &&
       !esOficial(dominio, marca) &&
       !redirector &&
+      servicio?.marca !== marca.id &&
       !dominiosParecidos.has(dominio)
     ) {
       senales.push(
         senal(
           "enlace.marca_no_oficial",
-          ctx.flags.credenciales.length || ctx.flags.pago.length
+          ctx.flags.credenciales.length ||
+            ctx.flags.pago.length ||
+            ctx.flags.transferencia.length ||
+            ctx.flags.urgencia.length
             ? "alta"
             : "media",
           evidencia,
@@ -321,11 +328,10 @@ export function evaluarEnlaces(m: MensajeLeido, ctx: Contexto): Senal[] {
       senales.push(senal("enlace.ip", "media", evidencia, { host: e.host }));
     if (e.host && acortadores.has(e.host))
       senales.push(senal("enlace.acortado", "media", evidencia));
-    const servicio = e.host && plataforma(e.host, url.pathname);
     if (servicio)
       senales.push(
         senal("enlace.plataforma_gratuita", "media", evidencia, {
-          plataforma: servicio,
+          plataforma: servicio.patron,
         }),
       );
     if (terminacionesEnganosas.has(e.host?.split(".").at(-1) ?? ""))
@@ -370,10 +376,7 @@ export function evaluarAdjuntos(m: MensajeLeido, ctx: Contexto): Senal[] {
     const activo = Boolean(a.activo && Object.values(a.activo).some(Boolean));
     if (paginas.has(extension) || (extension === ".svg" && activo))
       senales.push(senal("adjunto.pagina_web", "alta", evidencia, variables));
-    const peligrosos =
-      a.zip?.archivos.filter((archivo) =>
-        extensionPeligrosa(extensionesDe(archivo).at(-1) ?? ""),
-      ) ?? [];
+    const peligrosos = a.zip?.peligrosos ?? [];
     if (peligrosos.length)
       senales.push(
         senal("adjunto.comprimido_con_peligro", "alta", peligrosos, variables),
@@ -405,8 +408,9 @@ export function evaluarContenido(m: MensajeLeido, ctx: Contexto): Senal[] {
   const senales: Senal[] = [];
   const formulario = Boolean(m.html?.formularios || m.html?.campoClave);
   const pagoUrgente = Boolean(
-    (f.pago.length || f.cambio_de_cuenta.length) &&
-    (f.urgencia.length || f.secreto.length),
+    (f.transferencia.length || f.cambio_de_cuenta.length) &&
+    (f.urgencia.length || f.secreto.length) &&
+    !ctx.remitenteOficialVerificado,
   );
   if (formulario) {
     const acciones = m.enlaces
@@ -425,9 +429,12 @@ export function evaluarContenido(m: MensajeLeido, ctx: Contexto): Senal[] {
       senal(
         "contenido.pedido_de_dinero_urgente",
         "alta",
-        [f.pago[0], f.cambio_de_cuenta[0], f.urgencia[0], f.secreto[0]].filter(
-          Boolean,
-        ),
+        [
+          f.transferencia[0],
+          f.cambio_de_cuenta[0],
+          f.urgencia[0],
+          f.secreto[0],
+        ].filter(Boolean),
       ),
     );
   if (f.cambio_de_cuenta.length && !pagoUrgente)
@@ -448,12 +455,20 @@ export function evaluarContenido(m: MensajeLeido, ctx: Contexto): Senal[] {
         : "baja";
     senales.push(senal("contenido.pide_credenciales", peso, f.credenciales));
   }
-  if (f.pago.length && !f.cambio_de_cuenta.length && !pagoUrgente)
-    senales.push(senal("contenido.pide_pago", "baja", f.pago));
+  if (
+    (f.pago.length || f.transferencia.length) &&
+    !f.cambio_de_cuenta.length &&
+    !pagoUrgente
+  )
+    senales.push(
+      senal("contenido.pide_pago", "baja", [...f.pago, ...f.transferencia]),
+    );
   if (f.invisibles.length)
     senales.push(
       senal("contenido.caracteres_invisibles", "media", f.invisibles),
     );
+  if (m.avisos.includes("lectura_parcial"))
+    senales.push(senal("contenido.lectura_parcial", "media", []));
   for (const clave of [
     "urgencia",
     "gancho",

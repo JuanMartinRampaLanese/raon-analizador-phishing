@@ -1,6 +1,6 @@
 import { unzipSync } from "fflate";
 import type { Attachment } from "postal-mime";
-import { paginas } from "../listas";
+import { extensionPeligrosa, paginas } from "../listas";
 import type { Adjunto, Firma } from "../modelo";
 
 const firmas: [Firma, number[]][] = [
@@ -77,6 +77,7 @@ function directorioCifrado(bytes: Uint8Array): boolean {
 
 function leerZip(bytes: Uint8Array): NonNullable<Adjunto["zip"]> {
   const archivos: string[] = [];
+  const peligrosos: string[] = [];
   let truncado = false;
   let cifrado = false;
   try {
@@ -85,14 +86,21 @@ function leerZip(bytes: Uint8Array): NonNullable<Adjunto["zip"]> {
       filter(info) {
         if (archivos.length < 500) archivos.push(info.name);
         else truncado = true;
+        if (
+          extensionPeligrosa(extensionesDe(info.name).at(-1) ?? "") &&
+          peligrosos.length < 20
+        ) {
+          peligrosos.push(info.name);
+        }
         return false;
       },
     });
-    return { cifrado, archivos, truncado, error: null };
+    return { cifrado, archivos, peligrosos, truncado, error: null };
   } catch {
     return {
       cifrado,
       archivos,
+      peligrosos,
       truncado,
       error: "No pudimos leer el directorio del ZIP.",
     };

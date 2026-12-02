@@ -21,13 +21,27 @@ export const comprimidos = lista(
 );
 export const documentos = lista(".pdf .jpg .jpeg .png .gif .txt");
 export const terminacionesEnganosas = lista("zip mov");
-const plataformas =
-  "sites.google.com docs.google.com/forms forms.gle forms.office.com *.sharepoint.com *.onmicrosoft.com onedrive.live.com 1drv.ms *.web.app *.firebaseapp.com *.pages.dev *.workers.dev *.r2.dev *.netlify.app *.vercel.app *.github.io *.glitch.me *.weebly.com *.wixsite.com *.wordpress.com *.blogspot.com *.webflow.io *.framer.website *.notion.site *.typeform.com *.jotform.com storage.googleapis.com *.s3.amazonaws.com *.blob.core.windows.net *.azurewebsites.net *.herokuapp.com ipfs.io *.ipfs.dweb.link".split(
-    " ",
-  );
+const plataformas = [
+  ...[
+    "forms.office.com",
+    "*.sharepoint.com",
+    "*.onmicrosoft.com",
+    "onedrive.live.com",
+    "1drv.ms",
+  ].map((patron) => ({ patron, marca: "microsoft" })),
+  ...[
+    "sites.google.com",
+    "docs.google.com/forms",
+    "forms.gle",
+    "storage.googleapis.com",
+  ].map((patron) => ({ patron, marca: "google" })),
+  ..."*.web.app *.firebaseapp.com *.pages.dev *.workers.dev *.r2.dev *.netlify.app *.vercel.app *.github.io *.glitch.me *.weebly.com *.wixsite.com *.wordpress.com *.blogspot.com *.webflow.io *.framer.website *.notion.site *.typeform.com *.jotform.com *.s3.amazonaws.com *.blob.core.windows.net *.azurewebsites.net *.herokuapp.com ipfs.io *.ipfs.dweb.link"
+    .split(" ")
+    .map((patron) => ({ patron, marca: null })),
+];
 
-export function plataforma(host: string, ruta: string): string | undefined {
-  return plataformas.find((patron) => {
+export function plataforma(host: string, ruta: string) {
+  return plataformas.find(({ patron }) => {
     const [dominio, prefijo] = patron.split("/");
     const coincide = dominio.startsWith("*.")
       ? host.endsWith(dominio.slice(1))

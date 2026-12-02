@@ -1,0 +1,6 @@
+{
+  "veredicto": "sospechoso",
+  "marca": "microsoft",
+  "senales": [{ "codigo": "enlace.plataforma_gratuita", "peso": "media" }],
+  "faltan": []
+}

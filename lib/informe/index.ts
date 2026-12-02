@@ -126,7 +126,7 @@ export function armarInforme(
   ]);
   const veredicto = determinarVeredicto(senales);
   const faltan: FaltaDato[] = [];
-  if (m.tipo === "texto" && !m.remitente) faltan.push("remitente");
+  if (!m.remitente) faltan.push("remitente");
   if (!m.autenticacion) faltan.push("autenticacion");
   if (
     dominiosAConsultar(m).some(

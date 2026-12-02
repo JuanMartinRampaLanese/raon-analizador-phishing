@@ -15,7 +15,9 @@ const patrones = {
     /urgente|hoy mismo|vence hoy|vencen hoy|expira hoy|expiran hoy|ultimo aviso|de inmediato|inmediatamente|(?:24|48) (?:horas|hs)|en las proximas horas|(?:sera|seran|fue|fueron) (?:suspendid|bloquead|cancelad|deshabilitad)\w*|(?:sera|sera dada|fue dada) de baja|accion requerida|action required|urgent|immediately|suspended/u,
   credenciales:
     /(?:tu|su) (?:contrasena|clave|usuario|pin|token)|usuario y (?:contrasena|clave)|datos de acceso|clave (?:de acceso|personal|secreta)|llave digital|codigo de (?:verificacion|seguridad)|(?:verifica|verificar|verifique|valida|validar|valide|confirma|confirmar|confirme|actualiza|actualizar|actualice) (?:tu|su|tus|sus) (?:cuenta|identidad|datos)|(?:ingresa|ingrese|inicia|inicie|iniciar) sesion|ingresa (?:tu|con tu)|reactivar? (?:tu|su) cuenta|numero de (?:tu )?tarjeta|cvv|verify your account|sign in|password/u,
-  pago: /transferencia|transferir|deposit(?:o|ar)|pag(?:o|os|a|as|ar|arla|arlo|ue|ues)|abon(?:a|ar|e|ala|alo)|arancel|factura (?:vencida|pendiente|impaga)|pago pendiente|deuda|tarjetas? de regalo|gift cards?|wire transfer/u,
+  pago: /pag(?:o|os|a|as|ar|arla|arlo|ue|ues)|abon(?:a|ar|e|ala|alo)|arancel|factura (?:vencida|pendiente|impaga)|pago pendiente|deuda/u,
+  transferencia:
+    /transferencia|transferir|transferi|deposit(?:o|ar|a)|tarjetas? de regalo|gift cards?|wire transfer/u,
   cambio_de_cuenta:
     /cambio de cuenta|cambiamos (?:de |la )?cuenta|(?:nueva|otra) cuenta(?: bancaria)?|cuenta nueva|nuevos datos bancarios|(?:actualizamos|cambiamos) (?:nuestros |los )?datos bancarios/u,
   gancho:
@@ -68,7 +70,11 @@ function ubicarEvidencias(original: string, pausas: Pausa[]): void {
 }
 
 export function detectarPalabras(original: string): Flags {
-  const texto = normalizarPalabras(original);
+  // Conservamos los índices del texto normalizado para recuperar la evidencia original.
+  const texto = normalizarPalabras(original).replace(
+    /\bmercado ?pago\b/gu,
+    (marca) => " ".repeat(marca.length),
+  );
   const posiciones: Pausa[] = [];
   const grupos = buscadores.map(([clave, patron]) => {
     const ejemplos = new Map<string, [Pausa, Pausa]>();

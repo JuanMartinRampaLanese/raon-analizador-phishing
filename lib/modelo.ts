@@ -56,6 +56,7 @@ export interface Adjunto {
   zip?: {
     cifrado: boolean;
     archivos: string[];
+    peligrosos: string[];
     truncado: boolean;
     error: string | null;
   };
