@@ -17,6 +17,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run format:check
+      - run: npm run docs:reglas -- --check
   secretos:
     runs-on: ubuntu-latest
     steps:

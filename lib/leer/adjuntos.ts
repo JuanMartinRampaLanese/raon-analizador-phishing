@@ -22,7 +22,7 @@ export function extensionesDe(nombre: string): string[] {
   return base.toLowerCase().match(/\.[a-z\d][a-z\d-]*(?=\.|$)/gu) ?? [];
 }
 
-function firmaDe(bytes: Uint8Array): Firma {
+export function firmaDe(bytes: Uint8Array): Firma {
   return (
     firmas.find(([, firma]) =>
       firma.every((byte, i) => bytes[i] === byte),

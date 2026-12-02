@@ -102,7 +102,10 @@ const separadores = new Set(
   ),
 );
 
-export function leerHtml(html: string) {
+export function leerHtml(
+  html: string,
+  observarImagen?: (origen: string) => void,
+) {
   const texto: string[] = [];
   const coleccion = coleccionEnlaces();
   let formularios = 0;
@@ -120,6 +123,7 @@ export function leerHtml(html: string) {
     onopentag(nombre, attrs) {
       if (nombre === "script" || nombre === "style") omitir++;
       if (omitir) return;
+      if (nombre === "img" && attrs.src) observarImagen?.(attrs.src);
       if (separadores.has(nombre)) agregar(" ");
       if (nombre === "a" && attrs.href)
         ancla = { href: attrs.href, partes: [] };

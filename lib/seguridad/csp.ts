@@ -12,7 +12,7 @@ export function politicaDeContenido(
     "default-src 'self'",
     "script-src 'self' 'nonce-" +
       nonce +
-      "' 'strict-dynamic'" +
+      "' 'strict-dynamic' 'wasm-unsafe-eval'" +
       (desarrollo ? " 'unsafe-eval'" : ""),
     desarrollo
       ? "style-src 'self' 'unsafe-inline'"

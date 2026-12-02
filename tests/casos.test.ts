@@ -17,21 +17,21 @@ type Esperado = {
 };
 
 describe("casos inventados de la SPEC", () => {
-  it("incluye los 31 casos y un esperado por mensaje", () => {
-    expect(mensajes).toHaveLength(31);
+  it("incluye los 33 casos y un esperado por mensaje en el motor sin lector QR", () => {
+    expect(mensajes).toHaveLength(33);
     expect(
-      mensajes.map((n) => n.replace(/\.(eml|txt)$/u, ".json")).sort(),
+      mensajes.map((n) => n.replace(/\.(eml|msg|txt)$/u, ".json")).sort(),
     ).toEqual(esperados);
   });
 
   it.each(mensajes)("%s", async (nombre) => {
     const ruta = "test-data/mensajes/" + nombre;
     const mensaje = await leerEntrada(
-      nombre.endsWith(".eml")
+      !nombre.endsWith(".txt")
         ? { archivo: readFileSync(ruta), nombreArchivo: nombre }
         : { texto: readFileSync(ruta, "utf8") },
     );
-    const base = nombre.replace(/\.(eml|txt)$/u, "");
+    const base = nombre.replace(/\.(eml|msg|txt)$/u, "");
     const rutaRed = "test-data/red/" + base + ".json";
     const dominios = existsSync(rutaRed)
       ? (JSON.parse(readFileSync(rutaRed, "utf8")) as Record<

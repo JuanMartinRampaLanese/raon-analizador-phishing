@@ -1,6 +1,7 @@
 node_modules/
 .next/
 coverage/
+/public/zxing_reader.wasm
 *.tsbuildinfo
 next-env.d.ts
 .env*

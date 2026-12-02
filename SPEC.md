@@ -7,7 +7,7 @@
 
 ## 1. Qué es
 
-Una web donde pegás un mail, un SMS o un WhatsApp sospechoso (o subís el mail como archivo `.eml`) y en segundos ves:
+Una web donde pegás un mail, un SMS o un WhatsApp sospechoso (o subís el mail como archivo `.eml` o `.msg`) y en segundos ves:
 - un **veredicto** con ícono y texto: **Peligroso**, **Sospechoso** o **Sin señales claras**;
 - **por qué**: cada señal en lenguaje simple, con el fragmento exacto que la disparó (remitente falso, enlaces que no van a donde dicen, adjuntos que son programas, pedidos de plata o de contraseñas con apuro);
 - si el mensaje **dice ser de una marca** (BROU, Itaú, DGI, Correo Uruguayo, Microsoft…), cuál es su sitio oficial;
@@ -60,7 +60,7 @@ lib/
   navegador/                Web Worker del análisis y llamada a /api/dominios
 scripts/analizar.ts         consola
 test-data/
-  mensajes/<nombre>.eml|.txt   mensajes inventados
+  mensajes/<nombre>.eml|.msg|.txt   mensajes inventados
   red/<nombre>.json            datos de dominios inventados (opcional, por caso)
   esperado/<nombre>.json       resultado esperado, escrito a mano
 referencia/                 analizar_mail.py y consultas/ del chequeo de dominio
@@ -172,7 +172,7 @@ Regla general (igual que en el chequeo): **«no existe» no es lo mismo que «no
 `leerEntrada(entrada: { texto?: string; archivo?: Uint8Array; nombreArchivo?: string; remitenteManual?: string }): Promise<MensajeLeido>`. Es asíncrona (postal-mime y SHA-256 lo son), pero no toca la red ni lee el reloj.
 
 ### 6.1 Qué tipo de entrada es
-- **Archivo `.eml`** → `mail_completo`. (Fase 3: `.msg`, sección 21.)
+- **Archivo `.eml` o `.msg`** → `mail_completo`. Para `.msg` se usan los encabezados de transporte y el cuerpo que entrega `@kenjiuno/msgreader`.
 - **Texto pegado:** buscar en las primeras 80 líneas la primera línea que empiece con `Delivered-To:`, `Return-Path:`, `Received:`, `ARC-Seal:`, `Authentication-Results:`, `From:` o `Message-ID:` y que esté seguida de al menos otra línea de encabezado (`Nombre: valor` o continuación con espacio). Si existe → `mail_completo`, leyendo **desde esa línea** (así funciona aunque la persona copie también el resumen que muestra Gmail arriba). Si no → `texto`.
 - Límites: archivo de hasta **25 MB**, texto pegado de hasta **2 MB**. Si se pasa → error `muy_grande` («El mensaje es muy grande para analizarlo acá. Escribinos por WhatsApp.»). Vacío → error `vacio`.
 
@@ -362,6 +362,9 @@ Por enlace; después se agrupan por código. Un dominio que ya disparó `enlace.
 | `adjunto.comprimido_con_peligro` | alta | `zip.peligrosos` no está vacío (se revisan todos los nombres del ZIP, no solo los 500 que se muestran). Evidencia: esos nombres. |
 | `adjunto.comprimido_cifrado` | alta / media | `zip.cifrado`. **alta** si el texto menciona `contrasena`, `clave` o `password`; si no, **media**. «Viene con contraseña para que el antivirus no pueda revisarlo.» |
 | `adjunto.svg` | media | `.svg` sin nada activo. |
+| `adjunto.qr` | media | Se detectó un código QR **con un enlace** en una imagen adjunta o en el cuerpo del mensaje, durante el análisis en el navegador. Los destinos se revisan también como enlaces. **No se emite** si `remitenteVerificado` y todos los destinos de los QR son del organizacional del remitente o oficiales de `marcaReclamada` (una entrada o un turno que manda la propia empresa). Un QR sin enlace no suma señal: se lista en «El mensaje». |
+
+**Lectura de QR (solo navegador):** antes de decodificar una imagen se lee su ancho y alto del encabezado (PNG, JPEG, GIF, BMP, WebP); si pasa de 16 millones de píxeles se saltea **sin decodificarla**. Toda la lectura de QR tiene un tope de 5 s dentro del worker: al pasarlo no se leen más imágenes y el informe sale igual. Si se salteó alguna imagen (por tamaño, por tope de tiempo o por pasar de 10), se agrega el aviso `qr_incompleto`, que «Datos técnicos» muestra como «No revisamos todas las imágenes en busca de códigos QR».
 | `adjunto.comprimido` | baja | Comprimido (extensión de `comprimidos`, o firma `zip`, `rar`, `7z` o `gzip` salvo los documentos de Office) que no disparó ninguna de las anteriores. Incluye RAR, 7z y ZIP rotos: «No pudimos ver qué tiene adentro». |
 
 ### 9.6 Contenido
@@ -429,7 +432,7 @@ Organizacionales del remitente, de cada `Reply-To` y de los enlaces, en ese orde
   8. Recuadro: «¿Dudas o ya hiciste clic? Escribinos» → WhatsApp (`https://wa.me/${NEXT_PUBLIC_WHATSAPP}?text=…`) con «Hola, analicé un mensaje sospechoso en la web de RAON y necesito ayuda.» **Nunca** con contenido del mensaje.
   9. «Analizar otro mensaje» (borra todo de la memoria y vacía el formulario) e «Imprimir o guardar en PDF».
 - `/ejemplo` — El informe de `test-data/mensajes/brou-puntos.eml` con la fecha fija de la sección 18, sin red, con la etiqueta «Ejemplo con datos inventados».
-- Errores con el mismo diseño: vacío, muy grande, archivo que no es un mail («No pudimos leer el archivo como un mail. ¿Es un .eml?»), análisis que tardó demasiado.
+- Errores con el mismo diseño: vacío, muy grande, archivo que no es un mail («No pudimos leer el archivo como un mail. ¿Es un .eml o .msg?»), análisis que tardó demasiado.
 - **Vista de impresión:** A4, sin botones ni formularios, con marca RAON, fecha, veredicto, señales, desplegables abiertos y la línea «Análisis automático. No reemplaza la revisión de un especialista.»
 - Imagen para compartir (Open Graph) fija. `metadataBase` desde `NEXT_PUBLIC_SITIO_URL`, luego `https://${VERCEL_PROJECT_PRODUCTION_URL}`, luego `http://localhost:3000` (igual que el chequeo).
 - Ícono del sitio (`app/icon.svg`): una «R» en azul tinta sobre fondo claro.
@@ -490,7 +493,7 @@ No hay API de análisis en el servidor: el contenido no sale del navegador. El b
 
 ## 18. Datos de prueba
 En `test-data/`, todo inventado. Fecha de referencia: **miércoles 02/12/2026 12:00 en Montevideo** (`2026-12-02T15:00:00Z`).
-- `test-data/mensajes/<nombre>.eml` o `.txt`; `test-data/red/<nombre>.json` (opcional); `test-data/esperado/<nombre>.json` con `veredicto`, `marca`, la lista **completa** de señales (`codigo` + `peso`) y `faltan`. **El esperado se escribe a mano según la tabla, no generándolo con el motor.**
+- `test-data/mensajes/<nombre>.eml`, `.msg` o `.txt`; `test-data/red/<nombre>.json` (opcional); `test-data/esperado/<nombre>.json` con `veredicto`, `marca`, la lista **completa** de señales (`codigo` + `peso`) y `faltan`. **El esperado se escribe a mano según la tabla, no generándolo con el motor.**
 - Sin `red/<nombre>.json`, los dominios a consultar quedan `sin_datos`.
 - **Nunca malware real.** Un «programa» de prueba son los bytes `MZ` seguidos de `esto no es un programa`. Los ZIP se arman en el test con `fflate.zipSync` o se guardan en base64 con nombres inventados; el ZIP «cifrado» se arma poniendo el bit de cifrado a mano.
 
@@ -527,6 +530,9 @@ En `test-data/`, todo inventado. Fecha de referencia: **miércoles 02/12/2026 12
 | 29 | `sharepoint-compartido.eml` | «Juan Pérez (vía SharePoint)» `<no-reply@sharepointonline.com>`, `dmarc=pass`. «Juan compartió un archivo con vos.» Enlace «Abrir» a `https://estudio-ficticio.sharepoint.com/:x:/s/conta/abc` | `sospechoso`, marca `microsoft`. Señales: `enlace.plataforma_gratuita` media. Faltan: ninguno |
 | 30 | `whatsapp-ubicacion.txt` | «Te paso la ubicación del local: https://maps.google.com/?q=Montevideo y el catálogo en https://www.mitienda.example/catalogo» | `sin_senales`, sin marca, sin señales. Faltan: `remitente`, `autenticacion`, `antiguedad` |
 | 31 | `sms-paquete-sin-marca.txt` | «Tu paquete está retenido. Pagá el envío en https://envios-retenidos.example/pago» | `sospechoso`, sin marca. Señales: `contenido.cobro_con_gancho` media, `contenido.pide_pago` baja, `contenido.gancho` baja. Faltan: `remitente`, `autenticacion`, `antiguedad` |
+| 32 | `outlook-inventado.msg` | «Equipo Ficticio» `<avisos@notificaciones.example>`, asunto «Aviso de prueba», `Reply-To` del mismo dominio y `dmarc=pass` en el primer encabezado de autenticación. El HTML enlaza al catálogo del mismo dominio. | `sin_senales`, sin marca ni señales, `remitenteVerificado` true. Falta `antiguedad`. |
+| 33 | `qr-en-linea.eml` | «Equipo Ficticio» `<avisos@notificaciones.example>` sin autenticación, con `turnos.png` referenciada por CID. El QR apunta a `https://consulta-catalogo.example/turnos`. | En el navegador, `sospechoso` con `adjunto.qr` media y un enlace de origen `qr`. En consola, `sin_senales` sin señales. En ambos, sin marca, faltan `autenticacion` y `antiguedad`. |
+| 34 | `qr-propio.eml` | «Equipo Ficticio» `<avisos@notificaciones.example>`, `dmarc=pass`. «Te mandamos tu entrada.» Imagen `entrada.png` con un QR a `https://notificaciones.example/entrada/123` | En el navegador, `sin_senales`, sin marca ni señales, con el enlace de origen `qr` en «El mensaje». Falta `antiguedad`. En consola, igual |
 
 Tests extra (sin internet):
 - **Parecidos:** `br0u.com.uy`, `brou.com`, `brou-seguro.example`, `ebrou-login.example`, `brouseguro.example`, `brou.com.uy.verificacion.example`, `rnicrosoft.example`, `santnader.example` → parecido. `itau.com.uy`, `comunicaciones.itau.com.uy`, `mail.brou.com.uy`, `dgi.gub.uy`, `broucher.example`, `capitaulo.example`, `computer.example` → no.
@@ -561,7 +567,7 @@ En español, con este orden:
 8. **Uso responsable:** resultados orientativos que no reemplazan a un especialista; no guarda datos; Ley 18.331 como marco que el diseño tiene en cuenta (sin afirmar certificaciones).
 9. **Correr localmente** en 3 comandos y **usar la consola**.
 10. Roadmap (sección 22).
-11. Autor: **RAON** — Juan Martín Rampa Lanese (JuanMa), con marcadores para web, LinkedIn y contacto.
+11. Autor: **RAON** — Juan Martín Rampa Lanese (JuanMa), con LinkedIn `https://www.linkedin.com/in/juanmartinrampa` y marcadores para web y contacto.
 12. Licencia: «© 2026 RAON. Todos los derechos reservados. El código se publica para mostrar el trabajo; para usarlo en tu negocio, contactanos.» (sin archivo de licencia open source).
 
 ---
@@ -617,10 +623,16 @@ En español, con este orden:
 - [x] Tests: casos 30 y 31 con sus esperados escritos a mano, esperado del caso 5 actualizado (el test de casos pasa de 29 a 31), lectura de 6 s más consulta de 10 s → informe sin error, worker colgado 15 s → error de tiempo, y la 404 con CSP
 
 ### Fase 3 — Formatos extra y pulido de portfolio
-- [ ] Archivos `.msg` de Outlook con `@kenjiuno/msgreader`: usar sus `headers` y su cuerpo para armar el mismo `MensajeLeido`; caso de prueba con un `.msg` inventado
-- [ ] Códigos QR en imágenes adjuntas o `inline` con `zxing-wasm`, solo en el navegador, con el `.wasm` servido desde `public/` (nunca desde un CDN) y `'wasm-unsafe-eval'` en la CSP. Cada QR se analiza como enlace de origen `qr` y suma la señal `adjunto.qr` (media): «Tiene un código QR: se usan para que abras el enlace en el celular, donde es más difícil ver la dirección.» Imágenes de hasta 5 MB, máximo 10 imágenes. En la consola, sin QR (anotarlo)
-- [ ] `docs/REGLAS.md` con el catálogo de señales (código, peso, regla, por qué) generado a partir de `lib/textos` con un script, para que no se desactualice
-- [ ] README final completo (sección 20) con los diagramas Mermaid
+- [x] Archivos `.msg` de Outlook con `@kenjiuno/msgreader`: usar sus `headers` y su cuerpo para armar el mismo `MensajeLeido`; caso de prueba con un `.msg` inventado
+- [x] Códigos QR en imágenes adjuntas o `inline` con `zxing-wasm`, solo en el navegador, con el `.wasm` servido desde `public/` (nunca desde un CDN) y `'wasm-unsafe-eval'` en la CSP. Cada QR se analiza como enlace de origen `qr` y suma la señal `adjunto.qr` (media): «Tiene un código QR: se usan para que abras el enlace en el celular, donde es más difícil ver la dirección.» Imágenes de hasta 5 MB, máximo 10 imágenes. En la consola, sin QR (anotarlo)
+- [x] `docs/REGLAS.md` con el catálogo de señales (código, peso, regla, por qué) generado a partir de `lib/textos` con un script, para que no se desactualice
+- [x] README final completo (sección 20) con los diagramas Mermaid
+
+#### Correcciones de la revisión (2026-12-02)
+- [ ] QR: leer el tamaño de la imagen antes de decodificarla y saltear las de más de 16 MP; tope de 5 s para toda la lectura de QR; aviso `qr_incompleto` (sección 9.5). Hoy un mail de 440 KB con 10 imágenes PNG de 12000 × 12000 obliga a decodificar 5,7 GB de píxeles: tarda 4 s en una computadora y en un celular puede terminar en «El análisis tardó demasiado», sin informe. Así un phishing puede esquivar el análisis
+- [ ] `adjunto.qr` no se emite con remitente verificado y QR a su propio dominio u oficial de la marca, y un QR sin enlace no suma señal (sección 9.5). Hoy cualquier mail legítimo con una entrada o un turno en QR sale «Sospechoso». Caso 34
+- [ ] README: LinkedIn `https://www.linkedin.com/in/juanmartinrampa` (sección 20)
+- [ ] Tests: caso 34 con su esperado escrito a mano (el QR se puede simular con el lector inyectable de `recolectarQr`), imagen PNG de 12000 × 12000 que se saltea sin llamar al decodificador, lector de QR que tarda más de 5 s → informe sin error y con `qr_incompleto`, y QR sin enlace → sin `adjunto.qr`. Actualizá `docs/REGLAS.md` con el script
 
 ## 22. Fuera de alcance (roadmap)
 - **Reputación de enlaces en servicios externos.** La API de Google Safe Browsing es solo para uso no comercial; para un uso comercial Google ofrece Web Risk, que es pago. Evaluarlo cuando haya un cliente que lo pague.
@@ -676,3 +688,12 @@ En español, con este orden:
 - Hecho en la revisión: `app/not-found.tsx` propia, en español y con el diseño del sitio. La 404 que trae Next.js usa estilos en línea que la CSP con nonce bloquea, y salía en inglés y sin formato.
 - Verificado: 130 tests, lint, tipos, formato y build. La 404 a 390 y 1440 px no tiene errores de CSP en la consola. Los casos 5, 30 y 31 dan lo esperado y la nota del SMS se ve sin abrir «Datos técnicos».
 - Probar a mano: abrí `http://localhost:3000/cualquier-cosa` y confirmá que diga «No encontramos esta página» con el botón «Analizar un mensaje».
+
+### Fase 3 — 2026-12-02
+
+- Hecho: la web y la consola aceptan `.msg`. El lector de Outlook reutiliza el procesamiento de encabezados, cuerpo y adjuntos del motor. Se agregaron dos mensajes inventados y se escribieron a mano sus esperados para el motor sin lector QR. El QR del caso 33 también se verificó con el WASM real en un test sin red.
+- Hecho: se completó el README con el diagrama Mermaid y se generó `docs/REGLAS.md` a partir de `lib/textos`. CI comprueba que el catálogo esté actualizado. Quedan los marcadores de la captura, el badge de CI y las direcciones pendientes de publicación.
+- Decisiones: se agregó el polyfill de `Buffer` para que la dependencia de lectura de texto ANSI de Outlook funcione en el bundle del navegador. Para el QR, el Worker decodifica hasta 10 imágenes raster de 5 MiB cada una, incluidas las MIME con CID y las imágenes Base64 del cuerpo. Cada destino nuevo pasa por las reglas de enlaces. Para un QR sin URL se muestra el nombre de la imagen como evidencia. La consola omite la lectura de QR.
+- Decisiones de CSP: `npm run dev` y `npm run build` copian el WASM de la dependencia instalada a `public/zxing_reader.wasm`. El lector solicita ese archivo desde el mismo origen. El único permiso agregado a la CSP fue `'wasm-unsafe-eval'` en `script-src`.
+- Verificación: pasaron lint, tipos, 137 tests, build, formato y el chequeo del catálogo. En Chrome con el build de producción, el `.msg` mostró sus encabezados y su cuerpo. El mail con QR dio «Sospechoso» y mostró el enlace neutralizado. Chrome registró un solo GET local del WASM, sin pedidos externos ni errores de CSP.
+- Probar a mano: corré `npm run dev` y subí `test-data/mensajes/outlook-inventado.msg`. En «El mensaje», revisá el asunto «Aviso de prueba» y el enlace al catálogo. Subí `test-data/mensajes/qr-en-linea.eml` y confirmá «Tiene un código QR» junto a `hxxps://consulta-catalogo[.]example/turnos`. En Red de DevTools, revisá que `/zxing_reader.wasm` se sirva desde el sitio. En la consola, corré `npm run analizar -- test-data/mensajes/qr-en-linea.eml --sin-red` y confirmá «Sin señales claras». Antes de publicar, completá los marcadores del README y verificá la ayuda de Outlook de escritorio con el flujo de guardar un mensaje como `.msg`.

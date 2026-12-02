@@ -400,6 +400,8 @@ export function evaluarAdjuntos(m: MensajeLeido, ctx: Contexto): Senal[] {
       senales.push(senal("adjunto.comprimido", "baja", evidencia, variables));
     }
   }
+  if (m.codigosQr?.length)
+    senales.push(senal("adjunto.qr", "media", m.codigosQr));
   return senales;
 }
 

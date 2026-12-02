@@ -2,6 +2,7 @@ import PostalMime, {
   addressParser,
   type Email,
   type Mailbox,
+  type Attachment,
 } from "postal-mime";
 import { dominioRegistrable } from "../dominios";
 import { casillasGratuitas } from "../listas";
@@ -10,7 +11,7 @@ import type { Autenticacion, MensajeLeido, Remitente } from "../modelo";
 import { leerAdjunto } from "./adjuntos";
 import { coleccionEnlaces, enlacesDeTexto, leerHtml } from "./enlaces";
 
-import { ErrorEntrada, MAX_ARCHIVO, MAX_TEXTO } from "./entrada";
+import { ErrorEntrada, MAX_ARCHIVO, MAX_TEXTO, nombreDeMail } from "./entrada";
 
 export { ErrorEntrada } from "./entrada";
 
@@ -182,12 +183,18 @@ async function recuperarMime(datos: Uint8Array) {
   };
 }
 
-export async function leerEntrada(entrada: {
-  texto?: string;
-  archivo?: Uint8Array;
-  nombreArchivo?: string;
-  remitenteManual?: string;
-}): Promise<MensajeLeido> {
+export async function leerEntrada(
+  entrada: {
+    texto?: string;
+    archivo?: Uint8Array;
+    nombreArchivo?: string;
+    remitenteManual?: string;
+  },
+  observador?: {
+    adjunto: (archivo: Attachment) => void;
+    imagen: (origen: string) => void;
+  },
+): Promise<MensajeLeido> {
   if ((entrada.archivo?.byteLength ?? 0) > MAX_ARCHIVO)
     throw new ErrorEntrada("muy_grande");
   if (entrada.archivo && !entrada.archivo.byteLength)
@@ -195,7 +202,7 @@ export async function leerEntrada(entrada: {
   if (
     entrada.archivo &&
     entrada.nombreArchivo &&
-    !/\.eml$/iu.test(entrada.nombreArchivo)
+    !nombreDeMail(entrada.nombreArchivo)
   )
     throw new ErrorEntrada("archivo_invalido");
   const texto = entrada.texto ?? "";
@@ -240,11 +247,16 @@ export async function leerEntrada(entrada: {
     };
   }
 
-  const mime = await recuperarMime(datos);
+  const esMsg =
+    !!entrada.archivo && /\.msg$/iu.test(entrada.nombreArchivo ?? "");
+  const mime = esMsg
+    ? await (await import("./msg")).leerMsg(datos, limites)
+    : await recuperarMime(datos);
   const { email } = mime;
   const header = (clave: string) =>
     email.headers.find((h) => h.key === clave)?.value;
   if (
+    !esMsg &&
     !mime.parcial &&
     !email.headers.some((h) =>
       /^(?:from|to|subject|date|received|message-id|return-path|delivered-to|authentication-results|arc-seal|mime-version|content-type)$/u.test(
@@ -254,8 +266,11 @@ export async function leerEntrada(entrada: {
   ) {
     throw new ErrorEntrada("archivo_invalido");
   }
-  const from = addressParser(header("from") ?? "", { flatten: true })[0] as
-    Mailbox | undefined;
+  const from = (
+    header("from") === undefined
+      ? email.from
+      : addressParser(header("from") ?? "", { flatten: true })[0]
+  ) as Mailbox | undefined;
   const responderA = email.headers
     .filter((h) => h.key === "reply-to")
     .flatMap((h) => addressParser(h.value, { flatten: true }))
@@ -263,19 +278,26 @@ export async function leerEntrada(entrada: {
       const remitente = remitenteDe(b.address === undefined ? undefined : b);
       return remitente ? [remitente] : [];
     });
-  const html = mime.html === undefined ? null : leerHtml(mime.html);
+  const html =
+    mime.html === undefined ? null : leerHtml(mime.html, observador?.imagen);
   const plano = mime.texto ?? html?.texto ?? "";
   const coleccion = coleccionEnlaces();
   if (!html)
     for (const { enlace } of enlacesDeTexto(plano)) coleccion.agregar(enlace);
   const { enlaces, truncados } = html ?? coleccion.resultado();
   const adjuntos = [];
-  for (const archivo of email.attachments.slice(0, 50))
+  for (const archivo of email.attachments.slice(0, 50)) {
     adjuntos.push(await leerAdjunto(archivo));
+    observador?.adjunto(archivo);
+  }
   const avisos = [];
   if (mime.parcial) avisos.push("lectura_parcial");
   if (truncados) avisos.push("enlaces_truncados");
-  if (email.attachments.length > 50) avisos.push("adjuntos_truncados");
+  if (
+    email.attachments.length > 50 ||
+    ("adjuntosTruncados" in mime && mime.adjuntosTruncados)
+  )
+    avisos.push("adjuntos_truncados");
   return {
     tipo: "mail_completo",
     remitente: remitenteDe(from),

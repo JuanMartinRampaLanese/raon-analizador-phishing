@@ -195,5 +195,5 @@ it("compone una CSP de producción con nonce nuevo y los orígenes acotados", ()
   expect(csp).toContain("'nonce-" + nonce + "' 'strict-dynamic'");
   expect(csp).toContain("connect-src 'self';");
   expect(csp).toContain("worker-src 'self' blob:");
-  expect(csp).not.toContain("unsafe-");
+  expect(csp.match(/'[^']*unsafe-[^']*'/gu)).toEqual(["'wasm-unsafe-eval'"]);
 });

@@ -3,6 +3,7 @@ import { leerEntrada } from "../leer";
 import { ErrorEntrada } from "../leer/entrada";
 import type { MensajeLeido } from "../modelo";
 import type { PedidoWorker, RespuestaWorker } from "./protocolo";
+import { recolectarQr } from "./qr";
 
 let mensaje: MensajeLeido | undefined;
 
@@ -14,10 +15,15 @@ self.onmessage = async ({ data }: MessageEvent<PedidoWorker>) => {
   try {
     if (data.tipo === "leer") {
       const { archivo, ...entrada } = data.entrada;
-      mensaje = await leerEntrada({
-        ...entrada,
-        archivo: archivo ? new Uint8Array(archivo) : undefined,
-      });
+      const imagenes = recolectarQr();
+      mensaje = await leerEntrada(
+        {
+          ...entrada,
+          archivo: archivo ? new Uint8Array(archivo) : undefined,
+        },
+        imagenes,
+      );
+      await imagenes.incorporar(mensaje);
       responder({
         tipo: "leido",
         mensaje,

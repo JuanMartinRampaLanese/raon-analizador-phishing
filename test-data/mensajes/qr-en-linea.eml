@@ -1,0 +1,34 @@
+From: Equipo Ficticio <avisos@notificaciones.example>
+Subject: Turnos por QR
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="qr-inventado"
+
+--qr-inventado
+Content-Type: text/html; charset=utf-8
+
+<p>Te mandamos los turnos.</p><img src="cid:turnos@notificaciones.example" alt="Turnos">
+--qr-inventado
+Content-Type: image/png; name="turnos.png"
+Content-Disposition: inline; filename="turnos.png"
+Content-ID: <turnos@notificaciones.example>
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAALkAAAC5CAAAAABRxsGAAAADw0lEQVR4XmP8zzBEARPDqMvpHQKj
+YU7/NDca5qNhTnwIjKaW0dQymloGc8tgNIeO5tDRHDqaQ2kRAkO3bGHBFhyMhMMI0X1FU4zWrwXL
+gsVwqiPJNoTLRsvz0fJ8JJTnLDg9iXMICZGjsOUtRJZEmIwzmyKUEGEbmktHc+hoDh3ZORTse/wV
+JKJuxFalYsur+EeO8ds2mkMZBhqMlor0jwEWGluJyHTYsjMllo+mltE6dLQOJRACaLUkEX1ORMVM
+8TzsaA4dzaGjOZQBfz5CqxbRuPhHgEhvA4+2ckdbuWSHwDAby0XUdPhDBK3SxJadsbVtsQ3tMpIc
+9qN16GgdOhLqUMpX/WHLppQM3hIb6qM5dDSHjoQcins+FFublYjRHpzjsTg7rYhgJkIJQvFoDh3N
+oSO2DsU/AoQ/m2LrX+IXw58vsekFR8xoDh3NoSM7h4J9j+ha4m/MogUVEdkUW8cTzTaEodh6uKM5
+dDSHjtgcCvY4tuYqWjZFCyBsGQzbqBC2nEds1YvQO5pDR3PoyM6h2KpFtLyFrX2KTQkRORlRY2Mr
+BUbrUIZBAUZLRfpHA+41RTg7gIjsglZBotWhOA0A+xJbFY0tJzPiCpPR1DJah46EOpTA3hb8TV20
+io+ILIktd//HFc6MeCNgNIeO5tARm0MROQ8RBODsgr9Ziy28sOUynDkZm2Kc+Xc0h47m0JGQQ7Gu
+WMBWc6LlVbSwwTYDg8iICPPQGsIIU9AkcLafETpGc+hoDh2xdSi2AVhEfkPLjWjZD00d/jDEOdKL
+LXejGTWaQ0dz6MiuQ7HVauAQwVnD4pfA1lwltrLGpnc0h47m0BGbQ9EyIv4WKFgxsdmZWMXYWs2j
+dSjDQIPRUpH+MYC7H4pWbxExikN6dxObf/8TGQijqYX+qWU0zAdJDiXWGdi6oAi9JFW9iGobW990
+tJXLMCjAaA6lfzRQdNYfzrYtWn7D7y3EqBD+bIpmymhqGa1DiQ+BoZtaKDrrD1tGRGsNow3KouVp
+sAH4m7U4ZUdz6GgOHdk5FJH9EOGArW+Ks1WKVjdiC038nVv8WXc0h47m0NEcSiAE0LIQtgoSWz7H
+VnNiq3pxlgxgidEcOppDR3MogRDAma3Q6lWS2rbYuqXY3DGaQ0dz6GgOJfqsP0S1iL8yRAQp2jgw
+Ik/jH35CGDCaQ0dz6MjOoYyEvY+Wy4gIL2y1Kf7+Kk7Z0Rw6mkNHQg4dveF3NJ2PhHQ+Wp6PpvPR
+dM4wiMFoDh3NoaM5dDSH0iIERsuW0bJltGwZzGULAIlzvYKGkGmzAAAAAElFTkSuQmCC
+--qr-inventado--

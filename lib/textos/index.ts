@@ -156,6 +156,11 @@ export const textosSenales = {
     "El formato SVG puede incluir enlaces y contenido activo.",
     "Confirmá el envío antes de abrirlo.",
   ],
+  "adjunto.qr": [
+    "Tiene un código QR",
+    "Tiene un código QR: se usan para que abras el enlace en el celular, donde es más difícil ver la dirección.",
+    "Si necesitás entrar, escribí la dirección oficial a mano.",
+  ],
   "adjunto.comprimido": [
     "El adjunto es un archivo comprimido",
     "La revisión se limita a los metadatos de {nombre}.",

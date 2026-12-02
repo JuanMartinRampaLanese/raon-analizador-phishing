@@ -4,11 +4,12 @@ import { z } from "zod";
 import { crearConsultas } from "../lib/consultas";
 import { armarInforme, dominiosAConsultar } from "../lib/informe";
 import { ErrorEntrada, leerEntrada } from "../lib/leer";
+import { nombreDeMail } from "../lib/leer/entrada";
 import type { DatosDominio } from "../lib/modelo";
 import { textosFaltan, veredictos } from "../lib/textos";
 
 const ayuda =
-  "Uso: npm run analizar -- mail.eml [--sin-red | --red datos.json] [--ahora fecha-ISO] [--json]\n" +
+  "Uso: npm run analizar -- mail.eml|mail.msg [--sin-red | --red datos.json] [--ahora fecha-ISO] [--json]\n" +
   '     npm run analizar -- --texto "Mensaje" [--remitente nombre-o-mail] [--sin-red | --red datos.json] [--ahora fecha-ISO] [--json]';
 const fallo = z.object({
   ok: z.literal(false),
@@ -100,7 +101,7 @@ async function main(): Promise<void> {
   const ruta = positionals[0];
   let archivo;
   if (ruta) {
-    if (!/\.eml$/iu.test(ruta)) throw new ErrorEntrada("archivo_invalido");
+    if (!nombreDeMail(ruta)) throw new ErrorEntrada("archivo_invalido");
     try {
       archivo = await leerArchivo(ruta);
     } catch (error) {

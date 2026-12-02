@@ -7,7 +7,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { MAX_ARCHIVO, MAX_TEXTO } from "../../lib/leer/entrada";
+import { MAX_ARCHIVO, MAX_TEXTO, nombreDeMail } from "../../lib/leer/entrada";
 import { neutralizar } from "../../lib/textos/neutralizar";
 import { analizarEnNavegador } from "../../lib/navegador";
 import {
@@ -81,7 +81,7 @@ export function Analizador() {
   function seleccionar(nuevo?: File) {
     if (!nuevo) return;
     fijarArchivo(undefined);
-    if (!/\.eml$/i.test(nuevo.name)) fijarError("archivo_invalido");
+    if (!nombreDeMail(nuevo.name)) fijarError("archivo_invalido");
     else if (nuevo.size > MAX_ARCHIVO) fijarError("muy_grande");
     else {
       fijarArchivo(nuevo);
@@ -254,7 +254,7 @@ export function Analizador() {
                     <p className="etiqueta">Archivo del mail</p>
                     <input
                       type="file"
-                      accept=".eml,message/rfc822"
+                      accept=".eml,.msg,message/rfc822,application/vnd.ms-outlook"
                       ref={entradaArchivo}
                       hidden
                       onChange={(e) => {
@@ -287,7 +287,7 @@ export function Analizador() {
                       <strong>
                         {archivo
                           ? "Elegir otro archivo"
-                          : "Elegir archivo .eml"}
+                          : "Elegir archivo .eml o .msg"}
                       </strong>
                       <span id="ayuda-archivo">
                         También lo podés soltar acá. Hasta 25 MB.
@@ -336,6 +336,11 @@ export function Analizador() {
                   <dd>
                     Abrí el mail, elegí «Más acciones», «Ver» y «Ver origen del
                     mensaje». Copiá todo el texto y pegalo acá.
+                  </dd>
+                  <dt>Outlook de escritorio</dt>
+                  <dd>
+                    Arrastrá el mail al Escritorio y subí el archivo .msg que se
+                    guarda.
                   </dd>
                   <dt>Desde el celular</dt>
                   <dd>
