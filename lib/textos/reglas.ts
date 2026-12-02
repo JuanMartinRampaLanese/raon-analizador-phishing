@@ -218,6 +218,6 @@ export const reglas = {
   "adjunto.qr": {
     peso: "media",
     regla:
-      "Se detectó un código QR en una imagen adjunta o en el cuerpo del mensaje, durante el análisis en el navegador.",
+      "Se detectó un código QR con un enlace durante el análisis en el navegador. Si el remitente pasó DMARC y todos los destinos pertenecen a su dominio organizacional o son oficiales de la marca reclamada, se omite la señal. Los QR sin enlace se listan en «El mensaje».",
   },
 } satisfies Record<CodigoSenal, Regla>;

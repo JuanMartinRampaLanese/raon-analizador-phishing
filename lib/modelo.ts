@@ -81,7 +81,10 @@ export interface MensajeLeido {
   remitenteManual?: string;
   enlaces: Enlace[];
   adjuntos: Adjunto[];
-  codigosQr?: string[];
+  codigosQr?: {
+    destinos: Pick<Enlace, "href" | "organizacional">[];
+    sinEnlace: string[];
+  };
   html: { formularios: number; campoClave: boolean } | null;
   evidenciaFormulario?: string[];
   avisos: string[];

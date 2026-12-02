@@ -1,80 +1,67 @@
 import type { Attachment } from "postal-mime";
-import { firmaDe } from "../leer/adjuntos";
 import {
   coleccionEnlaces,
   enlacesDeTexto,
   interpretarEnlace,
 } from "../leer/enlaces";
-import type { MensajeLeido } from "../modelo";
+import type { Enlace, MensajeLeido } from "../modelo";
+import { dimensionesImagen, MAX_PIXELES } from "./dimensiones-imagen";
 
 const MAX_IMAGEN = 5 * 1024 * 1024;
 const MAX_IMAGENES = 10;
-const MAX_PIXELES = 16_000_000;
+const PLAZO_QR = 5_000;
 const FORMATO_INLINE = /^data:image\/(?:png|jpeg|gif|webp|bmp);base64,/iu;
 
-function esImagen(bytes: Uint8Array) {
-  const firma = firmaDe(bytes);
-  return (
-    firma === "png" ||
-    firma === "jpeg" ||
-    firma === "gif" ||
-    (bytes[0] === 0x42 && bytes[1] === 0x4d) ||
-    (bytes[0] === 0x52 &&
-      bytes[1] === 0x49 &&
-      bytes[2] === 0x46 &&
-      bytes[3] === 0x46 &&
-      bytes[8] === 0x57 &&
-      bytes[9] === 0x45 &&
-      bytes[10] === 0x42 &&
-      bytes[11] === 0x50)
-  );
+function leerEnWorker(
+  worker: Worker,
+  bytes: Uint8Array,
+): Promise<string[] | null> {
+  return new Promise((resolver) => {
+    worker.onmessage = ({ data }: MessageEvent<string[] | null>) =>
+      resolver(data);
+    worker.onerror = (error) => {
+      error.preventDefault();
+      resolver(null);
+    };
+    worker.onmessageerror = () => resolver(null);
+    worker.postMessage(bytes);
+  });
 }
 
-let lector: Promise<typeof import("zxing-wasm/reader")> | undefined;
+function enlaceDeQr(dato: string): Enlace | null {
+  const texto = dato.trim();
+  if (
+    /^(?:https?|ftp|file|javascript|data):/iu.test(texto) ||
+    texto.startsWith("//")
+  )
+    return interpretarEnlace(texto, "qr");
 
-async function decodificar(bytes: Uint8Array): Promise<string[]> {
-  const imagen = await createImageBitmap(new Blob([new Uint8Array(bytes)]));
-  try {
-    if (imagen.width * imagen.height > MAX_PIXELES) return [];
-    const lienzo = new OffscreenCanvas(imagen.width, imagen.height);
-    const contexto = lienzo.getContext("2d");
-    if (!contexto) return [];
-    contexto.drawImage(imagen, 0, 0);
-    lector ??= import("zxing-wasm/reader").then((modulo) => {
-      modulo.prepareZXingModule({
-        overrides: {
-          locateFile: () =>
-            new URL("/zxing_reader.wasm", self.location.origin).href,
-        },
-      });
-      return modulo;
-    });
-    const { readBarcodes } = await lector;
-    const resultados = await readBarcodes(
-      contexto.getImageData(0, 0, imagen.width, imagen.height),
-      {
-        formats: ["QRCode", "MicroQRCode", "RMQRCode"],
-        textMode: "Plain",
-        maxNumberOfSymbols: 100,
-      },
-    );
-    return resultados
-      .filter((resultado) => resultado.isValid)
-      .map((resultado) => resultado.text);
-  } finally {
-    imagen.close();
+  for (const { fragmento, enlace } of enlacesDeTexto(texto)) {
+    if (fragmento === texto) return { ...enlace, origen: "qr" };
   }
+  return null;
 }
 
-export function recolectarQr(leer = decodificar) {
+export function recolectarQr(
+  leer?: (bytes: Uint8Array) => Promise<string[] | null>,
+) {
   const imagenes: { bytes: Uint8Array; nombre: string }[] = [];
+  let incompleto = false;
   const agregar = (bytes: Uint8Array, nombre: string) => {
+    const dimensiones = dimensionesImagen(bytes);
+    if (!dimensiones) return;
     if (
-      imagenes.length < MAX_IMAGENES &&
-      bytes.length <= MAX_IMAGEN &&
-      esImagen(bytes)
-    )
-      imagenes.push({ bytes, nombre });
+      dimensiones === "invalida" ||
+      dimensiones.ancho <= 0 ||
+      dimensiones.alto <= 0 ||
+      dimensiones.ancho * dimensiones.alto > MAX_PIXELES ||
+      bytes.length > MAX_IMAGEN ||
+      imagenes.length >= MAX_IMAGENES
+    ) {
+      incompleto = true;
+      return;
+    }
+    imagenes.push({ bytes, nombre });
   };
 
   return {
@@ -89,13 +76,15 @@ export function recolectarQr(leer = decodificar) {
       }
     },
     imagen(origen: string) {
-      if (imagenes.length >= MAX_IMAGENES) return;
       const prefijo = FORMATO_INLINE.exec(origen)?.[0];
+      if (!prefijo) return;
       if (
-        !prefijo ||
+        imagenes.length >= MAX_IMAGENES ||
         origen.length - prefijo.length > 4 * Math.ceil(MAX_IMAGEN / 3)
-      )
+      ) {
+        incompleto = true;
         return;
+      }
       try {
         agregar(
           Uint8Array.from(atob(origen.slice(prefijo.length)), (c) =>
@@ -104,42 +93,91 @@ export function recolectarQr(leer = decodificar) {
           "Imagen en el mensaje",
         );
       } catch {
-        // Una imagen con Base64 inválido no aporta datos.
+        incompleto = true;
       }
     },
     async incorporar(mensaje: MensajeLeido) {
       const enlaces = coleccionEnlaces();
       for (const enlace of mensaje.enlaces) enlaces.agregar(enlace);
-      const codigosQr = new Set<string>();
-      for (const { bytes, nombre } of imagenes) {
+      const destinos = new Map<
+        string,
+        Pick<Enlace, "href" | "organizacional">
+      >();
+      const sinEnlace = new Set<string>();
+      if (imagenes.length) {
+        // El WASM puede bloquear su hilo. El plazo vive en el Worker del análisis.
+        let worker: Worker | undefined;
+        const decodificar =
+          leer ??
+          ((bytes: Uint8Array) => {
+            worker ??= new Worker(
+              new URL("./decodificar-qr.worker.ts", import.meta.url),
+              { type: "module" },
+            );
+            return leerEnWorker(worker, bytes);
+          });
+        const vence = performance.now() + PLAZO_QR;
+        let cancelarPlazo: (() => void) | undefined;
+        const plazo = new Promise<undefined>((resolver) => {
+          const temporizador = setTimeout(resolver, PLAZO_QR);
+          cancelarPlazo = () => clearTimeout(temporizador);
+        });
         try {
-          for (const dato of await leer(bytes)) {
-            const texto = dato.trim();
-            const enlace =
-              /^(?:https?|ftp|file|javascript|data):/iu.test(texto) ||
-              texto.startsWith("//")
-                ? interpretarEnlace(texto, "qr")
-                : Array.from(enlacesDeTexto(texto)).find(
-                    (encontrado) => encontrado.fragmento === texto,
-                  )?.enlace;
-            if (enlace) enlaces.agregar({ ...enlace, origen: "qr" });
-            if (codigosQr.size < 5) codigosQr.add(enlace?.href ?? nombre);
+          for (const { bytes, nombre } of imagenes) {
+            if (performance.now() >= vence) {
+              incompleto = true;
+              break;
+            }
+            try {
+              const resultados = await Promise.race([
+                plazo,
+                decodificar(bytes),
+              ]);
+              if (resultados === undefined || performance.now() >= vence) {
+                incompleto = true;
+                break;
+              }
+              if (resultados === null) {
+                incompleto = true;
+                continue;
+              }
+              for (const dato of resultados) {
+                const enlace = enlaceDeQr(dato);
+                if (enlace) {
+                  enlaces.agregar(enlace);
+                  destinos.set(enlace.href, {
+                    href: enlace.href,
+                    organizacional: enlace.organizacional,
+                  });
+                } else {
+                  sinEnlace.add(nombre);
+                }
+              }
+            } catch {
+              incompleto = true;
+            }
           }
-        } catch {
-          // Una imagen inválida no impide revisar el resto del mensaje.
+        } finally {
+          cancelarPlazo?.();
+          worker?.terminate();
+          imagenes.length = 0;
         }
       }
-      if (codigosQr.size) {
+      if (destinos.size || sinEnlace.size) {
         const resultado = enlaces.resultado();
         mensaje.enlaces = resultado.enlaces;
-        mensaje.codigosQr = [...codigosQr];
+        mensaje.codigosQr = {
+          destinos: [...destinos.values()],
+          sinEnlace: [...sinEnlace],
+        };
         if (
           resultado.truncados &&
           !mensaje.avisos.includes("enlaces_truncados")
         )
           mensaje.avisos.push("enlaces_truncados");
       }
-      imagenes.length = 0;
+      if (incompleto && !mensaje.avisos.includes("qr_incompleto"))
+        mensaje.avisos.push("qr_incompleto");
     },
   };
 }

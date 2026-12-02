@@ -363,9 +363,9 @@ Por enlace; después se agrupan por código. Un dominio que ya disparó `enlace.
 | `adjunto.comprimido_cifrado` | alta / media | `zip.cifrado`. **alta** si el texto menciona `contrasena`, `clave` o `password`; si no, **media**. «Viene con contraseña para que el antivirus no pueda revisarlo.» |
 | `adjunto.svg` | media | `.svg` sin nada activo. |
 | `adjunto.qr` | media | Se detectó un código QR **con un enlace** en una imagen adjunta o en el cuerpo del mensaje, durante el análisis en el navegador. Los destinos se revisan también como enlaces. **No se emite** si `remitenteVerificado` y todos los destinos de los QR son del organizacional del remitente o oficiales de `marcaReclamada` (una entrada o un turno que manda la propia empresa). Un QR sin enlace no suma señal: se lista en «El mensaje». |
+| `adjunto.comprimido` | baja | Comprimido (extensión de `comprimidos`, o firma `zip`, `rar`, `7z` o `gzip` salvo los documentos de Office) que no disparó ninguna de las anteriores. Incluye RAR, 7z y ZIP rotos: «No pudimos ver qué tiene adentro». |
 
 **Lectura de QR (solo navegador):** antes de decodificar una imagen se lee su ancho y alto del encabezado (PNG, JPEG, GIF, BMP, WebP); si pasa de 16 millones de píxeles se saltea **sin decodificarla**. Toda la lectura de QR tiene un tope de 5 s dentro del worker: al pasarlo no se leen más imágenes y el informe sale igual. Si se salteó alguna imagen (por tamaño, por tope de tiempo o por pasar de 10), se agrega el aviso `qr_incompleto`, que «Datos técnicos» muestra como «No revisamos todas las imágenes en busca de códigos QR».
-| `adjunto.comprimido` | baja | Comprimido (extensión de `comprimidos`, o firma `zip`, `rar`, `7z` o `gzip` salvo los documentos de Office) que no disparó ninguna de las anteriores. Incluye RAR, 7z y ZIP rotos: «No pudimos ver qué tiene adentro». |
 
 ### 9.6 Contenido
 | Código | Peso | Regla |
@@ -629,10 +629,10 @@ En español, con este orden:
 - [x] README final completo (sección 20) con los diagramas Mermaid
 
 #### Correcciones de la revisión (2026-12-02)
-- [ ] QR: leer el tamaño de la imagen antes de decodificarla y saltear las de más de 16 MP; tope de 5 s para toda la lectura de QR; aviso `qr_incompleto` (sección 9.5). Hoy un mail de 440 KB con 10 imágenes PNG de 12000 × 12000 obliga a decodificar 5,7 GB de píxeles: tarda 4 s en una computadora y en un celular puede terminar en «El análisis tardó demasiado», sin informe. Así un phishing puede esquivar el análisis
-- [ ] `adjunto.qr` no se emite con remitente verificado y QR a su propio dominio u oficial de la marca, y un QR sin enlace no suma señal (sección 9.5). Hoy cualquier mail legítimo con una entrada o un turno en QR sale «Sospechoso». Caso 34
-- [ ] README: LinkedIn `https://www.linkedin.com/in/juanmartinrampa` (sección 20)
-- [ ] Tests: caso 34 con su esperado escrito a mano (el QR se puede simular con el lector inyectable de `recolectarQr`), imagen PNG de 12000 × 12000 que se saltea sin llamar al decodificador, lector de QR que tarda más de 5 s → informe sin error y con `qr_incompleto`, y QR sin enlace → sin `adjunto.qr`. Actualizá `docs/REGLAS.md` con el script
+- [x] QR: leer el tamaño de la imagen antes de decodificarla y saltear las de más de 16 MP; tope de 5 s para toda la lectura de QR; aviso `qr_incompleto` (sección 9.5). Hoy un mail de 440 KB con 10 imágenes PNG de 12000 × 12000 obliga a decodificar 5,7 GB de píxeles: tarda 4 s en una computadora y en un celular puede terminar en «El análisis tardó demasiado», sin informe. Así un phishing puede esquivar el análisis
+- [x] `adjunto.qr` no se emite con remitente verificado y QR a su propio dominio u oficial de la marca, y un QR sin enlace no suma señal (sección 9.5). Hoy cualquier mail legítimo con una entrada o un turno en QR sale «Sospechoso». Caso 34
+- [x] README: LinkedIn `https://www.linkedin.com/in/juanmartinrampa` (sección 20)
+- [x] Tests: caso 34 con su esperado escrito a mano (el QR se puede simular con el lector inyectable de `recolectarQr`), imagen PNG de 12000 × 12000 que se saltea sin llamar al decodificador, lector de QR que tarda más de 5 s → informe sin error y con `qr_incompleto`, y QR sin enlace → sin `adjunto.qr`. Actualizá `docs/REGLAS.md` con el script
 
 ## 22. Fuera de alcance (roadmap)
 - **Reputación de enlaces en servicios externos.** La API de Google Safe Browsing es solo para uso no comercial; para un uso comercial Google ofrece Web Risk, que es pago. Evaluarlo cuando haya un cliente que lo pague.
@@ -697,3 +697,11 @@ En español, con este orden:
 - Decisiones de CSP: `npm run dev` y `npm run build` copian el WASM de la dependencia instalada a `public/zxing_reader.wasm`. El lector solicita ese archivo desde el mismo origen. El único permiso agregado a la CSP fue `'wasm-unsafe-eval'` en `script-src`.
 - Verificación: pasaron lint, tipos, 137 tests, build, formato y el chequeo del catálogo. En Chrome con el build de producción, el `.msg` mostró sus encabezados y su cuerpo. El mail con QR dio «Sospechoso» y mostró el enlace neutralizado. Chrome registró un solo GET local del WASM, sin pedidos externos ni errores de CSP.
 - Probar a mano: corré `npm run dev` y subí `test-data/mensajes/outlook-inventado.msg`. En «El mensaje», revisá el asunto «Aviso de prueba» y el enlace al catálogo. Subí `test-data/mensajes/qr-en-linea.eml` y confirmá «Tiene un código QR» junto a `hxxps://consulta-catalogo[.]example/turnos`. En Red de DevTools, revisá que `/zxing_reader.wasm` se sirva desde el sitio. En la consola, corré `npm run analizar -- test-data/mensajes/qr-en-linea.eml --sin-red` y confirmá «Sin señales claras». Antes de publicar, completá los marcadores del README y verificá la ayuda de Outlook de escritorio con el flujo de guardar un mensaje como `.msg`.
+
+### Fase 3 — Correcciones de la revisión del 2026-12-02
+
+- Hecho: antes de decodificar, se leen las dimensiones de PNG, JPEG, GIF, BMP y WebP. Se omiten las imágenes por encima de 16 millones de píxeles, 5 MiB o del cupo de 10. Cuando queda alguna sin revisar, «Datos técnicos» muestra el aviso `qr_incompleto`.
+- Hecho: con DMARC válido se omite `adjunto.qr` si todos los destinos son del dominio organizacional del remitente u oficiales de la marca reclamada. Los enlaces siguen visibles y pasan por sus propias reglas. Los QR sin enlace se listan por nombre de imagen con su contenido fuera del informe. Se agregó el caso 34 con el esperado escrito a mano, se corrigió el enlace de LinkedIn y se regeneró `docs/REGLAS.md`.
+- Decisiones: la decodificación corre en un Worker hijo. El Worker del análisis puede terminarlo a los 5 s incluso si el WASM sigue ocupado. Se conservan los enlaces obtenidos antes del vencimiento. Si un enlace ya estaba en el cuerpo, se mantiene una sola copia y se tiene en cuenta su destino para la regla de QR.
+- Verificación: pasaron lint, tipos, 151 tests, build, formato y el chequeo del catálogo generado. En Chrome con el build de producción se verificaron los casos 33 y 34. Al detener el Worker de QR se obtuvo el informe a los 5 s con el aviso visible y el WASM se cargó desde el mismo sitio durante las lecturas completas.
+- Probar a mano: corré `npm run dev` y subí `test-data/mensajes/qr-propio.eml`. Debe decir «Sin señales claras» y mostrar `hxxps://notificaciones[.]example/entrada/123` con la indicación «código QR» en «El mensaje». Comparalo con `test-data/mensajes/qr-en-linea.eml`, que debe decir «Sospechoso». Para ver el aviso, bloqueá o pausá la carga del lector WASM durante el análisis de una imagen y abrí «Datos técnicos».

@@ -100,7 +100,7 @@ La cuota y la caché de dominios viven en la memoria de cada instancia. Las pág
 
 ## Autor
 
-**RAON** — Juan Martín Rampa Lanese (JuanMa). [Web (pendiente)](https://raon.example/) · [LinkedIn](https://uy.linkedin.com/in/juanmartinrampa) · [Contacto (pendiente)](https://raon.example/contacto)
+**RAON** — Juan Martín Rampa Lanese (JuanMa). [Web (pendiente)](https://raon.example/) · [LinkedIn](https://www.linkedin.com/in/juanmartinrampa) · [Contacto (pendiente)](https://raon.example/contacto)
 
 ## Licencia
 

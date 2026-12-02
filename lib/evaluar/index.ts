@@ -400,8 +400,21 @@ export function evaluarAdjuntos(m: MensajeLeido, ctx: Contexto): Senal[] {
       senales.push(senal("adjunto.comprimido", "baja", evidencia, variables));
     }
   }
-  if (m.codigosQr?.length)
-    senales.push(senal("adjunto.qr", "media", m.codigosQr));
+  const destinosQr = m.codigosQr?.destinos.filter(({ organizacional }) => {
+    if (!ctx.remitenteVerificado || !organizacional) return true;
+    return (
+      organizacional !== m.remitente?.organizacional &&
+      !(ctx.marca && esOficial(organizacional, ctx.marca.marca))
+    );
+  });
+  if (destinosQr?.length)
+    senales.push(
+      senal(
+        "adjunto.qr",
+        "media",
+        destinosQr.map(({ href }) => href),
+      ),
+    );
   return senales;
 }
 

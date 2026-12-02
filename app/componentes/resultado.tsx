@@ -226,6 +226,7 @@ function Tecnicos({
     lectura_parcial: "El mail superó un límite de lectura.",
     enlaces_truncados: "Se revisaron hasta 100 enlaces.",
     adjuntos_truncados: "Se revisaron hasta 50 adjuntos.",
+    qr_incompleto: "No revisamos todas las imágenes en busca de códigos QR",
   };
   return (
     <details className="desplegable datos-tecnicos">
@@ -488,7 +489,18 @@ export function Resultado({
                 {mensaje.enlaces.map((enlace) => (
                   <li key={enlace.href}>
                     <code>{neutralizar(enlace.href)}</code>
+                    {enlace.origen === "qr" && " (código QR)"}
                   </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {!!mensaje.codigosQr?.sinEnlace.length && (
+            <div className="adjuntos">
+              <h3>Códigos QR sin enlace</h3>
+              <ul className="lista-texto">
+                {mensaje.codigosQr.sinEnlace.map((nombre) => (
+                  <li key={nombre}>{neutralizar(nombre)}</li>
                 ))}
               </ul>
             </div>
