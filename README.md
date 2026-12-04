@@ -2,11 +2,11 @@
 
 Pegá un mail o un mensaje sospechoso y en segundos sabés si es phishing y por qué.
 
-[![CI](https://github.com/USUARIO/REPOSITORIO/actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![CI](https://github.com/JuanMartinRampaLanese/raon-analizador-phishing/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JuanMartinRampaLanese/raon-analizador-phishing/actions/workflows/ci.yml)
 
-<!-- Reemplazá USUARIO/REPOSITORIO en el badge de CI y agregá docs/demo.gif antes de publicar. -->
+[Probá el analizador](https://raon-analizador-phishing.vercel.app)
 
-**Captura de la demo** · `docs/demo.gif` (pendiente)
+![Recorrido por el analizador: un SMS falso del BROU y el informe de ejemplo](docs/demo.gif)
 
 ## El problema
 
@@ -26,8 +26,8 @@ Pegá un mail o un mensaje sospechoso y en segundos sabés si es phishing y por 
 
 ## Probalo
 
-- [Demo pública (dirección pendiente)](https://demo.example/)
-- [Informe de ejemplo con datos inventados](https://demo.example/ejemplo). En desarrollo abrí [el ejemplo local](http://localhost:3000/ejemplo).
+- [Demo pública](https://raon-analizador-phishing.vercel.app): pegá un mensaje sospechoso y mirá el informe.
+- [Informe de ejemplo con datos inventados](https://raon-analizador-phishing.vercel.app/ejemplo). En desarrollo abrí [el ejemplo local](http://localhost:3000/ejemplo).
 
 Podés pegar un mail, un SMS o un WhatsApp, o subir un archivo `.eml` o `.msg`.
 
@@ -100,7 +100,9 @@ La cuota y la caché de dominios viven en la memoria de cada instancia. Las pág
 
 ## Autor
 
-**RAON** — Juan Martín Rampa Lanese (JuanMa). [Web (pendiente)](https://raon.example/) · [LinkedIn](https://www.linkedin.com/in/juanmartinrampa) · [Contacto (pendiente)](https://raon.example/contacto)
+**RAON** — Juan Martín Rampa Lanese (JuanMa) · [contacto@raon.uy](mailto:contacto@raon.uy) · [WhatsApp](https://wa.me/59891203644) · [LinkedIn](https://www.linkedin.com/in/juanmartinrampa)
+
+Otras herramientas de RAON: [chequeo de dominio y correo](https://raon-chequeo-dominio.vercel.app) y [vigilancia mensual](https://raon-vigilancia.vercel.app).
 
 ## Licencia
 
